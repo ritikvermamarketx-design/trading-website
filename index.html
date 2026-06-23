@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AETHER is the AI Website Architect that designs, builds, and deploys premium websites from a single prompt." />
+  <title>AETHER | One prompt. Infinite websites.</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem('aether-theme');
+      var light = saved ? saved === 'light' : false;
+      document.documentElement.classList.toggle('light', light);
+      document.documentElement.classList.toggle('dark', !light);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    /* == DESIGN SYSTEM == */
+    :root {
+      --bg-void: #020408;
+      --bg-deep: #060C14;
+      --bg-surface: #0A1628;
+      --bg-elevated: #0F1E35;
+      --bg-overlay: #142040;
+      --gold-bright: #F0C060;
+      --gold-mid: #C89A3A;
+      --gold-dim: #7A5C18;
+      --silver-bright: #C8D8F0;
+      --silver-mid: #8A9BB8;
+      --neon-blue: #3B82F6;
+      --neon-cyan: #06B6D4;
+      --neon-purple: #8B5CF6;
+      --text-primary: #EEF2FF;
+      --text-secondary: #8A9BB8;
+      --text-muted: #3D4F6B;
+      --border-subtle: rgba(59,130,246,0.08);
+      --border-mid: rgba(59,130,246,0.18);
+      --border-bright: rgba(240,192,96,0.4);
+      --border-gold: rgba(240,192,96,0.25);
+      --glow-gold: 0 0 60px rgba(240,192,96,0.15), 0 0 120px rgba(240,192,96,0.06);
+      --glow-blue: 0 0 60px rgba(59,130,246,0.2), 0 0 120px rgba(59,130,246,0.08);
+      --glow-purple: 0 0 40px rgba(139,92,246,0.25);
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-accent: 'Playfair Display', Georgia, serif;
+      --font-body: 'Inter', system-ui, sans-serif;
+      --ink: #020408;
+      --success: #41E68A;
+      --danger: #FF6B6B;
+      --warning: #F0C060;
+      --cream: #F7F0DC;
+      --blue-deep: #1E3A6E;
+      --blue-strong: #2563EB;
+      --tech-ink: #07111F;
+      --creative-ink-a: #100817;
+      --creative-ink-b: #1B0B32;
+      --creative-ink-c: #090511;
+      --creative-visual-a: #08030E;
+      --creative-visual-b: #170827;
+      --creative-visual-c: #050308;
+      --dark-ink: #05080E;
+      --fashion-ink: #030303;
+      --saas-ink: #06111E;
+      --cyber-ink: #05070A;
+      --minimal-ink: #171717;
+      --minimal-soft-ink: #151515;
+      --orange-neon: #FF9B54;
+      --line: rgba(238,242,255,0.1);
+      --grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.65'/%3E%3C/svg%3E");
+    }
+
+    html.light {
+      --bg-void: #F4F7FB;
+      --bg-deep: #EAF0F8;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #EDF3FC;
+      --bg-overlay: #FFFFFF;
+      --text-primary: #08101D;
+      --text-secondary: #53627A;
+      --text-muted: #8A96AA;
+      --border-subtle: rgba(12,34,64,0.08);
+      --border-mid: rgba(12,34,64,0.16);
+      --line: rgba(8,16,29,0.1);
+      --glow-blue: 0 0 48px rgba(59,130,246,0.14), 0 0 90px rgba(59,130,246,0.06);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: var(--gold-mid) var(--bg-void); }
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(37,99,235,0.12), transparent 34rem),
+        radial-gradient(circle at 88% 24%, rgba(139,92,246,0.06), transparent 26rem),
+        var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      cursor: none;
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      inset: -10%;
+      z-index: 1000;
+      pointer-events: none;
+      background-image: var(--grain);
+      opacity: 0.032;
+      mix-blend-mode: overlay;
+      animation: grainDrift 0.5s steps(10) infinite;
+    }
+    a, button, textarea, input, [role="button"] { cursor: none; }
+    ::selection { background: rgba(240,192,96,0.2); color: var(--gold-bright); }
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: var(--bg-void); }
+    ::-webkit-scrollbar-thumb { background: linear-gradient(var(--gold-dim), var(--gold-bright)); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: linear-gradient(var(--gold-mid), var(--gold-bright)); }
+    [x-cloak] { display: none !important; }
+
+    /* == UTILITIES == */
+    .font-display { font-family: var(--font-display); }
+    .font-accent { font-family: var(--font-accent); }
+    .font-body { font-family: var(--font-body); }
+    .container-a { width: min(1180px, calc(100% - 32px)); margin-inline: auto; }
+    .section-pad { padding: clamp(82px, 10vw, 140px) 0; }
+    .shimmer-text {
+      color: var(--gold-bright);
+      background: linear-gradient(90deg, var(--gold-dim), var(--gold-bright), var(--silver-bright), var(--gold-bright), var(--gold-dim));
+      background-size: 250% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 4s linear infinite;
+    }
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      color: var(--gold-mid);
+      font-family: var(--font-display);
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+    }
+    .section-label::before { content: ""; width: 24px; height: 1px; background: var(--gold-mid); }
+    .section-title {
+      margin-top: 18px;
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      font-weight: 700;
+      line-height: 1.02;
+      letter-spacing: 0;
+    }
+    .muted-copy { color: var(--text-secondary); line-height: 1.8; }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.012)), var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 24px 70px rgba(0,0,0,0.32);
+    }
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 42px;
+      border-radius: 10px;
+      padding: 11px 20px;
+      overflow: hidden;
+      font-family: var(--font-display);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: transform 260ms ease, box-shadow 260ms ease, border-color 260ms ease, background 260ms ease;
+    }
+    .btn:hover { transform: translateY(-2px) scale(1.03); }
+    .btn-gold { color: var(--ink); background: linear-gradient(135deg, var(--gold-mid), var(--gold-bright)); box-shadow: var(--glow-gold); }
+    .btn-blue { color: var(--text-primary); background: linear-gradient(135deg, var(--blue-deep), var(--blue-strong)); border: 1px solid rgba(59,130,246,0.4); }
+    .btn-outline { color: var(--text-primary); border: 1px solid var(--border-mid); background: rgba(255,255,255,0.02); }
+    .btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent, rgba(255,255,255,0.35), transparent);
+      transform: translateX(-120%);
+      transition: transform 650ms ease;
+    }
+    .btn:hover::before { transform: translateX(120%); }
+    .gsap-reveal { will-change: transform, opacity; }
+
+    /* == LOADER == */
+    .page-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: grid;
+      place-items: center;
+      background: var(--bg-void);
+    }
+    .loader-inner { text-align: center; }
+    .loader-word {
+      display: flex;
+      justify-content: center;
+      gap: 0.16em;
+      font-family: var(--font-display);
+      font-size: clamp(2.3rem, 7vw, 6rem);
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      color: var(--gold-bright);
+    }
+    .loader-word span { display: inline-block; opacity: 0; transform: translateY(40px); }
+    .loader-bar { width: min(380px, 70vw); height: 1px; margin: 24px auto 16px; background: var(--border-subtle); overflow: hidden; }
+    .loader-progress { width: 0; height: 100%; background: linear-gradient(90deg, transparent, var(--gold-bright), transparent); }
+    .loader-sub { color: var(--silver-mid); font-family: var(--font-display); font-size: 0.7rem; letter-spacing: 0.3em; text-transform: uppercase; }
+
+    /* == CUSTOM CURSOR == */
+    .cursor-dot, .cursor-ring {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 2500;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(-50px, -50px, 0);
+    }
+    .cursor-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--gold-bright); }
+    .cursor-ring {
+      width: 44px;
+      height: 44px;
+      border: 1px solid rgba(240,192,96,0.4);
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      color: var(--gold-bright);
+      font-family: var(--font-display);
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      transition: width 220ms ease, height 220ms ease, background 220ms ease, border-color 220ms ease;
+    }
+    body.cursor-hover .cursor-ring, body.cursor-type .cursor-ring, body.cursor-view .cursor-ring {
+      width: 64px;
+      height: 64px;
+      background: rgba(240,192,96,0.08);
+      border-color: var(--gold-bright);
+    }
+    body.cursor-type .cursor-dot { width: 2px; height: 22px; border-radius: 2px; }
+    @media (hover: none), (pointer: coarse) {
+      body, a, button, textarea, input, [role="button"] { cursor: auto; }
+      .cursor-dot, .cursor-ring { display: none; }
+    }
+
+    /* == NAVBAR == */
+    .site-nav {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 100;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      background: rgba(2,4,8,0.75);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(32px) saturate(1.6);
+      transform: translateY(-80px);
+      opacity: 0;
+      transition: background 300ms ease, border-color 300ms ease;
+    }
+    html.light .site-nav { background: rgba(244,247,251,0.78); }
+    .site-nav.is-scrolled { background: rgba(6,12,20,0.92); border-bottom-color: var(--border-mid); }
+    html.light .site-nav.is-scrolled { background: rgba(255,255,255,0.92); }
+    .logo-mark { transition: transform 260ms ease, letter-spacing 260ms ease; }
+    .logo-mark:hover { transform: scale(1.03); letter-spacing: 0.37em; }
+    .crystal {
+      width: 18px;
+      height: 18px;
+      color: var(--gold-bright);
+      filter: drop-shadow(0 0 14px rgba(240,192,96,0.45));
+    }
+    .nav-link {
+      position: relative;
+      color: var(--text-secondary);
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: color 260ms ease;
+    }
+    .nav-link:hover, .nav-link.is-active { color: var(--text-primary); }
+    .nav-link::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -7px;
+      width: 0;
+      height: 1px;
+      background: var(--gold-bright);
+      transition: width 300ms ease;
+    }
+    .nav-link:hover::after, .nav-link.is-active::after { width: 100%; }
+    .live-dot { width: 5px; height: 5px; border-radius: 999px; background: var(--gold-bright); animation: pulseGold 1.8s ease infinite; }
+    .hamburger span { display: block; width: 22px; height: 1px; background: var(--text-primary); transition: transform 300ms ease, opacity 300ms ease; }
+    .hamburger span + span { margin-top: 5px; }
+    .hamburger.is-open span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+    .hamburger.is-open span:nth-child(2) { opacity: 0; }
+    .hamburger.is-open span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+    .mobile-menu {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: grid;
+      place-items: center;
+      background: rgba(2,4,8,0.97);
+      backdrop-filter: blur(26px);
+    }
+
+    /* == HERO == */
+    .hero {
+      position: relative;
+      min-height: 100svh;
+      display: flex;
+      align-items: center;
+      padding: 100px 0 64px;
+      overflow: hidden;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(120px);
+      pointer-events: none;
+      animation: orbFloat 20s ease-in-out infinite;
+    }
+    .orb-a { width: 400px; height: 400px; left: -120px; top: 90px; background: rgba(37,99,235,0.08); }
+    .orb-b { width: 300px; height: 300px; right: -80px; bottom: 100px; background: rgba(139,92,246,0.06); animation-duration: 25s; animation-direction: reverse; }
+    .orb-c { width: 200px; height: 200px; right: 22%; top: 38%; background: rgba(240,192,96,0.04); animation-duration: 15s; }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--border-gold);
+      border-radius: 999px;
+      padding: 10px 14px;
+      background: rgba(240,192,96,0.06);
+      color: var(--silver-bright);
+      font-family: var(--font-display);
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+    .sparkle { color: var(--gold-bright); animation: sparklePulse 1.8s ease-in-out infinite; }
+    .hero-title {
+      margin-top: 22px;
+      font-family: var(--font-display);
+      font-size: clamp(3.2rem, 8vw, 7rem);
+      font-weight: 300;
+      line-height: 0.95;
+      letter-spacing: 0;
+    }
+    .hero-word { display: inline-block; will-change: transform, opacity; }
+    .hero-impossible { font-weight: 700; }
+    .hero-effort { color: var(--text-secondary); font-style: italic; }
+    .hero-copy { max-width: 560px; margin: 24px auto 0; color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; }
+    .prompt-shell {
+      position: relative;
+      width: min(680px, 100%);
+      margin: 46px auto 0;
+      border: 1px solid var(--border-mid);
+      border-radius: 16px;
+      padding: 6px;
+      background: var(--bg-surface);
+      box-shadow: 0 0 0 1px var(--border-subtle), 0 32px 80px rgba(0,0,0,0.5), var(--glow-blue);
+      transition: border-color 400ms ease, box-shadow 400ms ease;
+    }
+    .prompt-shell:focus-within { border-color: var(--border-bright); box-shadow: 0 0 0 1px var(--border-gold), 0 36px 90px rgba(0,0,0,0.54), var(--glow-gold); }
+    .prompt-inner { display: flex; align-items: center; gap: 14px; padding: 10px; }
+    .prompt-icon { flex: 0 0 auto; color: var(--gold-bright); animation: slowSpin 9s linear infinite; }
+    .prompt-input {
+      min-height: 60px;
+      flex: 1;
+      resize: none;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text-primary);
+      font: 400 0.95rem/1.55 var(--font-body);
+    }
+    .prompt-input::placeholder { color: var(--text-muted); }
+    .char-count {
+      position: absolute;
+      right: 16px;
+      top: -24px;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+    }
+    .prompt-chip {
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 8px 12px;
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      transition: transform 240ms ease, border-color 240ms ease, color 240ms ease;
+    }
+    .prompt-chip:hover { transform: scale(1.05); border-color: var(--border-gold); color: var(--gold-bright); }
+
+    /* == LIVE PREVIEW == */
+    .preview-wrap {
+      width: min(600px, 100%);
+      margin: 32px auto 0;
+      transform-origin: top center;
+    }
+    .preview-label {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      color: var(--silver-mid);
+      font-family: var(--font-display);
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .green-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--success); box-shadow: 0 0 18px var(--success); animation: pulseGreen 1.3s ease infinite; }
+    .preview-window {
+      height: 280px;
+      overflow: hidden;
+      border: 1px solid var(--border-mid);
+      border-radius: 14px;
+      background: var(--bg-surface);
+      box-shadow: 0 28px 70px rgba(0,0,0,0.45), var(--glow-blue);
+    }
+    .browser-chrome {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 34px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(255,255,255,0.025);
+    }
+    .chrome-dot { width: 8px; height: 8px; border-radius: 999px; }
+    .chrome-url { margin-left: 8px; color: var(--silver-mid); font-size: 0.68rem; }
+    .preview-stage { position: relative; height: calc(100% - 34px); padding: 18px; overflow: hidden; }
+    .preview-stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 22%, rgba(255,255,255,0.11) 46%, transparent 68%);
+      transform: translateX(-110%);
+      animation: previewSweep 2s ease-in-out infinite;
+    }
+    .ai-generating {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      z-index: 2;
+      color: var(--gold-bright);
+      font-family: var(--font-display);
+      font-size: 0.62rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      animation: textPulse 1.4s ease infinite;
+    }
+    .mini-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .mini-logo { width: 72px; height: 8px; border-radius: 99px; background: currentColor; opacity: 0.9; }
+    .mini-lines { display: flex; gap: 8px; }
+    .mini-lines span { display: block; width: 28px; height: 4px; border-radius: 99px; background: currentColor; opacity: 0.32; }
+    .mini-title { width: 52%; height: 34px; border-radius: 6px; background: currentColor; opacity: 0.9; }
+    .mini-sub { width: 36%; height: 7px; margin-top: 12px; border-radius: 99px; background: currentColor; opacity: 0.35; }
+    .mini-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 24px; }
+    .mini-card { min-height: 58px; border-radius: 8px; border: 1px solid currentColor; opacity: 0.38; }
+    .theme-luxury { background: radial-gradient(circle at 78% 28%, rgba(240,192,96,0.15), transparent 140px), var(--ink); color: var(--gold-bright); }
+    .theme-tech { background: radial-gradient(circle at 70% 18%, rgba(59,130,246,0.24), transparent 160px), var(--tech-ink); color: var(--neon-blue); }
+    .theme-creative { background: linear-gradient(135deg, var(--creative-ink-a), var(--creative-ink-b) 48%, var(--creative-ink-c)); color: var(--neon-purple); }
+    .theme-minimal { background: var(--cream); color: var(--minimal-ink); }
+    .theme-dark { background: radial-gradient(circle at 22% 80%, rgba(6,182,212,0.15), transparent 130px), var(--dark-ink); color: var(--silver-bright); }
+    .dashboard-bars { display: flex; align-items: end; gap: 8px; height: 70px; margin-top: 20px; }
+    .dashboard-bars span { flex: 1; border-radius: 6px 6px 0 0; background: currentColor; opacity: 0.62; }
+    .editorial-word { position: absolute; left: 22px; bottom: 28px; font-family: var(--font-display); font-size: 2rem; font-weight: 700; letter-spacing: 0.03em; opacity: 0.42; }
+    .zen-circle { position: absolute; right: 58px; top: 70px; width: 86px; height: 86px; border: 1px solid currentColor; border-radius: 999px; opacity: 0.5; }
+
+    /* == TRUST STRIP == */
+    .trust-strip {
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(240,192,96,0.02);
+      color: var(--text-secondary);
+      font-family: var(--font-display);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .trust-track { display: flex; justify-content: center; gap: 28px; width: 100%; white-space: nowrap; }
+    .trust-track strong { color: var(--silver-bright); font-weight: 600; }
+
+    /* == HOW IT WORKS == */
+    .steps-grid { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .step-line { position: absolute; left: 14%; right: 14%; top: 52px; height: 1px; border-top: 1px dashed var(--border-gold); transform: scaleX(0); transform-origin: left; }
+    .step-card {
+      position: relative;
+      min-height: 310px;
+      padding: 36px;
+      border-radius: 12px;
+      transition: transform 260ms ease, border-color 260ms ease, box-shadow 260ms ease;
+    }
+    .step-card:hover { transform: translateY(-6px); border-color: var(--border-mid); box-shadow: var(--glow-blue); }
+    .step-number {
+      position: absolute;
+      right: 20px;
+      top: 4px;
+      color: var(--gold-bright);
+      font-family: var(--font-accent);
+      font-size: 8rem;
+      font-style: italic;
+      opacity: 0.04;
+      line-height: 1;
+    }
+    .icon-disc {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      color: var(--gold-bright);
+      background: linear-gradient(135deg, rgba(240,192,96,0.14), rgba(59,130,246,0.05));
+      border: 1px solid var(--border-gold);
+    }
+
+    /* == SHOWCASE == */
+    .tab-pill {
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 9px 15px;
+      color: var(--text-secondary);
+      font-family: var(--font-display);
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: transform 220ms ease, border-color 220ms ease, color 220ms ease, background 220ms ease;
+    }
+    .tab-pill:hover { transform: translateY(-1px); border-color: var(--border-gold); color: var(--text-primary); }
+    .tab-pill.is-active { color: var(--ink); border-color: transparent; background: linear-gradient(135deg, var(--gold-mid), var(--gold-bright)); }
+    .showcase-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 18px; }
+    .showcase-card {
+      position: relative;
+      min-height: 390px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      background: var(--bg-surface);
+      transition: transform 280ms ease, border-color 280ms ease, box-shadow 280ms ease;
+    }
+    .showcase-card:hover { transform: scale(1.02); border-color: var(--border-mid); box-shadow: var(--glow-blue); }
+    .showcase-card.wide { grid-column: span 6; }
+    .showcase-card.narrow { grid-column: span 4; }
+    .showcase-card.pano { grid-column: span 10; min-height: 320px; }
+    .showcase-head {
+      position: absolute;
+      inset: 14px 14px auto;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .tag {
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-family: var(--font-display);
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: var(--gold-bright);
+    }
+    .tag-blue { color: var(--text-primary); background: var(--neon-blue); }
+    .tag-purple { color: var(--text-primary); background: var(--neon-purple); }
+    .tag-orange { color: var(--ink); background: var(--orange-neon); }
+    .tag-light { color: var(--minimal-soft-ink); background: var(--cream); }
+    .timestamp { color: var(--silver-mid); font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    .prompt-badge {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 18px;
+      z-index: 4;
+      padding: 10px 12px;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 10px;
+      background: rgba(2,4,8,0.62);
+      color: var(--silver-bright);
+      font-size: 0.72rem;
+      line-height: 1.5;
+      backdrop-filter: blur(18px);
+    }
+    .showcase-overlay {
+      position: absolute;
+      inset: auto 0 0;
+      z-index: 6;
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+      padding: 80px 22px 24px;
+      opacity: 0;
+      transform: translateY(20px);
+      background: linear-gradient(transparent, rgba(2,4,8,0.92));
+      transition: opacity 300ms ease, transform 300ms ease;
+    }
+    .showcase-card:hover .showcase-overlay { opacity: 1; transform: translateY(0); }
+    .prompt-link {
+      max-width: 90%;
+      overflow: hidden;
+      color: var(--gold-bright);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.68rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .visual { position: absolute; inset: 0; overflow: hidden; }
+    .fashion-visual { background: var(--fashion-ink); color: var(--gold-bright); }
+    .fashion-frame { position: absolute; inset: 70px 48px 80px; border-left: 1px solid var(--gold-bright); padding-left: 26px; }
+    .fashion-frame h3 { color: var(--text-primary); font-family: var(--font-accent); font-size: clamp(2.5rem, 5vw, 5rem); font-weight: 400; line-height: 0.82; letter-spacing: 0.05em; }
+    .fashion-rule { width: 160px; height: 1px; margin: 22px 0; background: var(--gold-bright); }
+    .fashion-dots { position: absolute; right: 46px; bottom: 92px; display: flex; gap: 8px; }
+    .fashion-dots span { width: 7px; height: 7px; border-radius: 999px; border: 1px solid var(--gold-bright); }
+    .saas-visual { background: radial-gradient(circle at 80% 20%, rgba(59,130,246,0.2), transparent 210px), var(--saas-ink); }
+    .dash-side { position: absolute; left: 24px; top: 64px; bottom: 48px; width: 64px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(59,130,246,0.14); }
+    .dash-main { position: absolute; left: 108px; right: 24px; top: 64px; bottom: 48px; }
+    .dash-metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+    .dash-metrics span { height: 54px; border-radius: 12px; background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.2); }
+    .dash-chart { display: flex; align-items: end; gap: 8px; height: 130px; margin-top: 18px; padding: 16px; border-radius: 12px; background: rgba(255,255,255,0.035); }
+    .dash-chart i { flex: 1; border-radius: 6px 6px 0 0; background: linear-gradient(var(--neon-cyan), var(--neon-blue)); opacity: 0.72; }
+    .creative-visual { background: radial-gradient(circle at 18% 30%, rgba(139,92,246,0.28), transparent 190px), linear-gradient(135deg, var(--creative-visual-a), var(--creative-visual-b) 55%, var(--creative-visual-c)); }
+    .creative-type { position: absolute; left: 28px; top: 70px; color: rgba(238,242,255,0.9); font-family: var(--font-display); font-size: clamp(3.4rem, 10vw, 8rem); font-weight: 700; line-height: 0.78; letter-spacing: 0; }
+    .creative-type em { color: var(--neon-purple); font-family: var(--font-accent); font-weight: 400; }
+    .creative-squares { position: absolute; right: 38px; top: 70px; display: grid; grid-template-columns: repeat(3, 62px); gap: 10px; }
+    .creative-squares span { aspect-ratio: 1; border-radius: 12px; background: linear-gradient(135deg, rgba(139,92,246,0.8), rgba(6,182,212,0.28)); }
+    .cyber-visual { background: var(--cyber-ink); }
+    .cyber-visual::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(6,182,212,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(6,182,212,0.12) 1px, transparent 1px); background-size: 28px 28px; transform: perspective(500px) rotateX(58deg) translateY(80px); transform-origin: bottom; }
+    .cyber-title { position: absolute; left: 36px; top: 96px; color: var(--orange-neon); font-family: var(--font-display); font-size: 3rem; font-weight: 700; text-shadow: 0 0 22px rgba(255,155,84,0.6); }
+    .cyber-angle { position: absolute; right: 42px; top: 74px; width: 150px; height: 150px; border: 1px solid var(--neon-cyan); clip-path: polygon(24% 0, 100% 0, 76% 100%, 0 100%); box-shadow: 0 0 32px rgba(6,182,212,0.25); }
+    .zen-visual { background: var(--cream); color: var(--minimal-ink); }
+    .zen-word { position: absolute; left: 34px; top: 88px; font-family: var(--font-accent); font-size: 3.7rem; font-weight: 400; line-height: 0.92; }
+    .zen-visual::after { content: ""; position: absolute; right: 60px; top: 96px; width: 120px; height: 120px; border: 1px solid var(--minimal-ink); border-radius: 999px; opacity: 0.6; }
+
+    /* == FEATURES == */
+    .bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; }
+    .feature-card { min-height: 250px; padding: 28px; border-radius: 12px; transition: transform 260ms ease, border-color 260ms ease, box-shadow 260ms ease; }
+    .feature-card:hover { transform: translateY(-4px); border-color: var(--border-mid); box-shadow: var(--glow-blue); }
+    .feature-large { grid-column: span 8; }
+    .feature-small { grid-column: span 4; }
+    .prompt-map { margin-top: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .map-row { border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px; color: var(--text-secondary); font-size: 0.78rem; }
+    .deploy-bar { height: 7px; margin-top: 34px; overflow: hidden; border-radius: 999px; background: var(--border-subtle); }
+    .deploy-bar span { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, var(--neon-blue), var(--gold-bright)); animation: deploy 2.4s ease-in-out infinite; }
+
+    /* == TESTIMONIALS == */
+    .testimonial-grid { columns: 3 280px; column-gap: 18px; }
+    .testimonial-card {
+      display: inline-block;
+      width: 100%;
+      margin: 0 0 18px;
+      padding: 28px;
+      border-radius: 10px;
+      transition: transform 260ms ease, border-color 260ms ease;
+    }
+    .testimonial-card:hover { transform: translateY(-4px); border-color: var(--border-gold); }
+    .stars { color: var(--gold-bright); letter-spacing: 0.16em; }
+    .avatar { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 999px; color: var(--ink); background: linear-gradient(135deg, var(--gold-mid), var(--gold-bright)); font-family: var(--font-display); font-weight: 700; }
+
+    /* == PRICING == */
+    .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .pricing-card { position: relative; padding: 30px; border-radius: 14px; }
+    .pricing-card.featured { border-color: var(--border-bright); box-shadow: var(--glow-gold), 0 28px 80px rgba(0,0,0,0.42); transform: translateY(-10px); }
+    .toggle { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border-subtle); border-radius: 999px; padding: 4px; background: var(--bg-surface); }
+    .toggle button { border-radius: 999px; padding: 9px 14px; color: var(--text-secondary); font-family: var(--font-display); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    .toggle button.is-active { color: var(--ink); background: linear-gradient(135deg, var(--gold-mid), var(--gold-bright)); }
+
+    /* == FINAL CTA == */
+    .final-cta { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 50%, rgba(59,130,246,0.12), transparent 34rem), var(--bg-deep); }
+    .rings { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+    .rings span { position: absolute; width: 220px; height: 220px; border: 1px solid rgba(240,192,96,0.08); border-radius: 999px; animation: rings 5s ease-out infinite; }
+    .rings span:nth-child(2) { animation-delay: 1.4s; }
+    .rings span:nth-child(3) { animation-delay: 2.8s; }
+
+    /* == FOOTER == */
+    .site-footer { border-top: 1px solid var(--border-subtle); background: var(--bg-void); position: relative; }
+    .site-footer::before { content: ""; position: absolute; left: 35%; right: 35%; top: -1px; height: 1px; background: radial-gradient(var(--gold-bright), transparent 70%); }
+    .footer-grid { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 28px; }
+    .footer-link { display: block; margin-top: 11px; color: var(--text-secondary); font-size: 0.88rem; transition: color 220ms ease; }
+    .footer-link:hover { color: var(--text-primary); }
+    .social-btn { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-secondary); transition: transform 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 220ms ease; }
+    .social-btn:hover { transform: scale(1.1); border-color: var(--border-gold); color: var(--gold-bright); box-shadow: var(--glow-gold); }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 300;
+      max-width: 320px;
+      border: 1px solid var(--border-gold);
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: var(--bg-overlay);
+      box-shadow: var(--glow-gold);
+      color: var(--text-primary);
+    }
+
+    /* == RESPONSIVE == */
+    @media (max-width: 960px) {
+      .site-nav { height: 56px; }
+      .hero { padding-top: 86px; }
+      .prompt-inner { align-items: stretch; flex-direction: column; }
+      .prompt-icon { display: none; }
+      .prompt-inner .btn { width: 100%; }
+      .trust-track { justify-content: flex-start; animation: marquee 18s linear infinite; }
+      .steps-grid, .pricing-grid { grid-template-columns: 1fr; }
+      .step-line { display: none; }
+      .showcase-grid { grid-template-columns: 1fr; }
+      .showcase-card, .showcase-card.wide, .showcase-card.narrow, .showcase-card.pano { grid-column: span 1; min-height: 360px; }
+      .bento { grid-template-columns: 1fr; }
+      .feature-large, .feature-small { grid-column: span 1; }
+      .pricing-card.featured { transform: none; }
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 620px) {
+      .container-a { width: min(100% - 22px, 1180px); }
+      .hero-title { font-size: clamp(3rem, 16vw, 4.7rem); }
+      .hero-badge { font-size: 0.58rem; letter-spacing: 0.1em; }
+      .preview-window { height: 250px; }
+      .creative-squares { display: none; }
+      .fashion-frame { inset: 80px 24px 80px; }
+      .footer-grid { grid-template-columns: 1fr; }
+    }
+
+    /* == KEYFRAMES == */
+    @keyframes shimmer { to { background-position: 250% center; } }
+    @keyframes grainDrift {
+      0% { transform: translate(0,0); } 10% { transform: translate(-3%,2%); } 20% { transform: translate(2%,-4%); } 30% { transform: translate(4%,1%); } 40% { transform: translate(-2%,-3%); } 50% { transform: translate(3%,3%); } 60% { transform: translate(-4%,0); } 70% { transform: translate(1%,4%); } 80% { transform: translate(4%,-2%); } 90% { transform: translate(-1%,3%); } 100% { transform: translate(0,0); }
+    }
+    @keyframes pulseGold { 0%,100% { opacity: 0.55; box-shadow: 0 0 0 rgba(240,192,96,0); } 50% { opacity: 1; box-shadow: 0 0 18px rgba(240,192,96,0.65); } }
+    @keyframes pulseGreen { 0%,100% { transform: scale(0.85); opacity: 0.55; } 50% { transform: scale(1.1); opacity: 1; } }
+    @keyframes orbFloat { 0%,100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(28px,-36px,0); } }
+    @keyframes sparklePulse { 0%,100% { transform: scale(0.85) rotate(0deg); opacity: 0.65; } 50% { transform: scale(1.2) rotate(24deg); opacity: 1; } }
+    @keyframes slowSpin { to { transform: rotate(360deg); } }
+    @keyframes previewSweep { 0% { transform: translateX(-120%); } 48%,100% { transform: translateX(120%); } }
+    @keyframes textPulse { 0%,100% { opacity: 0.45; } 50% { opacity: 1; } }
+    @keyframes deploy { 0% { transform: translateX(-100%); } 55%,100% { transform: translateX(0); } }
+    @keyframes rings { 0% { transform: scale(0.3); opacity: 0; } 20% { opacity: 1; } 100% { transform: scale(3.8); opacity: 0; } }
+    @keyframes marquee { to { transform: translateX(-50%); } }
+  </style>
+</head>
+<body x-data="aetherApp()" :class="{ 'overflow-hidden': mobileOpen }" @keydown.escape.window="mobileOpen=false; modalOpen=false">
+  <div class="page-loader" aria-hidden="true">
+    <div class="loader-inner">
+      <div class="loader-word" aria-label="AETHER">
+        <span>A</span><span>E</span><span>T</span><span>H</span><span>E</span><span>R</span>
+      </div>
+      <div class="loader-bar"><div class="loader-progress"></div></div>
+      <p class="loader-sub">Initializing AI Architect...</p>
+    </div>
+  </div>
+
+  <div class="cursor-dot"></div>
+  <div class="cursor-ring"></div>
+
+  <!-- == NAVBAR == -->
+  <nav class="site-nav" :class="{ 'is-scrolled': scrolled }" aria-label="Primary navigation">
+    <div class="container-a flex items-center justify-between gap-4">
+      <a href="#home" class="logo-mark flex items-center gap-3 font-display text-sm font-bold tracking-[0.35em] shimmer-text" aria-label="AETHER home">
+        <svg class="crystal" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 21 7.5v9L12 22l-9-5.5v-9L12 2Z" stroke="currentColor" stroke-width="1.3"/><path d="M12 2v20M3 7.5l9 5 9-5" stroke="currentColor" stroke-width="1.1" opacity=".65"/></svg>
+        AETHER
+      </a>
+      <div class="hidden items-center gap-7 lg:flex">
+        <a class="nav-link" href="#features">Features</a>
+        <a class="nav-link" href="#how">How It Works</a>
+        <a class="nav-link" href="#showcase">Showcase</a>
+        <a class="nav-link" href="#pricing">Pricing</a>
+        <a class="nav-link" href="#testimonials">Blog</a>
+      </div>
+      <div class="hidden items-center gap-3 lg:flex">
+        <button type="button" class="btn-outline btn !min-h-9 !px-3" @click="toggleTheme" :aria-label="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
+          <i :data-lucide="theme === 'dark' ? 'sun' : 'moon'" class="h-4 w-4"></i>
+        </button>
+        <a href="#pricing" class="font-display text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]">Sign In</a>
+        <a href="#cta" class="btn btn-blue"><span class="live-dot"></span>Start Building <span aria-hidden="true">-></span></a>
+      </div>
+      <div class="flex items-center gap-3 lg:hidden">
+        <button type="button" class="btn-outline btn !min-h-9 !px-3" @click="toggleTheme" :aria-label="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
+          <i :data-lucide="theme === 'dark' ? 'sun' : 'moon'" class="h-4 w-4"></i>
+        </button>
+        <button class="hamburger" :class="{ 'is-open': mobileOpen }" type="button" @click="toggleMobile" :aria-expanded="mobileOpen.toString()" aria-label="Toggle mobile menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="mobile-menu lg:hidden" x-show="mobileOpen" x-transition.opacity x-cloak>
+    <div class="text-center">
+      <div class="space-y-8">
+        <template x-for="link in navLinks" :key="link.href">
+          <a class="mobile-menu-item block font-display text-3xl font-bold uppercase tracking-[0.15em] text-[var(--text-primary)]" :href="link.href" @click="mobileOpen=false" x-text="link.label"></a>
+        </template>
+      </div>
+      <div class="mt-14 flex justify-center gap-3 text-[var(--text-secondary)]">
+        <i data-lucide="twitter" class="h-4 w-4"></i><i data-lucide="github" class="h-4 w-4"></i><i data-lucide="linkedin" class="h-4 w-4"></i>
+      </div>
+      <p class="mt-8 font-display text-[0.65rem] uppercase tracking-[0.24em] text-[var(--text-muted)]">© 2025 AETHER AI</p>
+    </div>
+  </div>
+
+  <main id="home">
+    <!-- == HERO == -->
+    <section class="hero text-center" aria-labelledby="hero-title">
+      <div class="orb orb-a"></div><div class="orb orb-b"></div><div class="orb orb-c"></div>
+      <div class="container-a relative z-10">
+        <div class="hero-badge gsap-reveal"><span class="sparkle">✦</span><span>AI-powered · One prompt · Infinite possibilities</span></div>
+        <h1 id="hero-title" class="hero-title">
+          <span class="hero-word">Design the</span><br>
+          <span class="hero-word hero-impossible shimmer-text">Impossible.</span><br>
+          <span class="hero-word hero-effort">Effortlessly.</span>
+        </h1>
+        <p class="hero-copy gsap-reveal">AETHER transforms a single sentence into jaw-dropping, fully functional websites in seconds. No code. No designers. No limits.</p>
+
+        <div class="prompt-shell gsap-reveal" data-cursor="type">
+          <div class="char-count" x-text="prompt.length + '/500'">0/500</div>
+          <div class="prompt-inner">
+            <i data-lucide="sparkles" class="prompt-icon h-5 w-5"></i>
+            <textarea class="prompt-input" maxlength="500" rows="2" x-model="prompt" :placeholder="currentPlaceholder" @input="touchPreview" @keydown.enter.prevent="generate()" aria-label="Describe the website AETHER should build"></textarea>
+            <button type="button" class="btn btn-gold shrink-0" @click="generate()" :disabled="generating">
+              <span x-show="!generating && !ready">Generate -></span>
+              <span x-show="generating" class="inline-flex items-center gap-2"><i data-lucide="loader-circle" class="h-4 w-4 animate-spin"></i>Building...</span>
+              <span x-show="ready" class="inline-flex items-center gap-2"><i data-lucide="check" class="h-4 w-4"></i>Ready!</span>
+            </button>
+          </div>
+        </div>
+        <div class="mt-4 flex flex-wrap justify-center gap-2 gsap-reveal">
+          <template x-for="chip in chips" :key="chip.label">
+            <button type="button" class="prompt-chip" @click="fillPrompt(chip.prompt)" x-text="chip.label"></button>
+          </template>
+        </div>
+        <p class="mt-4 text-[0.72rem] tracking-[0.05em] text-[var(--text-muted)]">↑ Press Enter or click Generate to see the magic</p>
+
+        <!-- == LIVE MINI PREVIEW == -->
+        <div class="preview-wrap" x-show="prompt.length > 0 || previewTouched" x-transition:enter="transition ease-out duration-500" x-transition:enter-start="opacity-0 translate-y-10 scale-95" x-transition:enter-end="opacity-100 translate-y-0 scale-100" x-cloak>
+          <div class="preview-label">Live Preview <span class="green-dot"></span></div>
+          <div class="preview-window">
+            <div class="browser-chrome">
+              <span class="chrome-dot bg-[var(--danger)]"></span><span class="chrome-dot bg-[var(--warning)]"></span><span class="chrome-dot bg-[var(--success)]"></span>
+              <span class="chrome-url">aether.app/generated/preview</span>
+            </div>
+            <div class="preview-stage" :class="previewThemeClass">
+              <div class="mini-nav"><div class="mini-logo"></div><div class="mini-lines"><span></span><span></span><span></span></div></div>
+              <template x-if="previewTheme === 'tech'">
+                <div><div class="dash-metrics"><span></span><span></span><span></span></div><div class="dashboard-bars"><span style="height:42%"></span><span style="height:72%"></span><span style="height:50%"></span><span style="height:86%"></span><span style="height:64%"></span></div></div>
+              </template>
+              <template x-if="previewTheme === 'creative'">
+                <div><div class="mini-title"></div><div class="editorial-word">VISION / MOTION</div><div class="creative-squares !right-6 !top-24"><span></span><span></span><span></span></div></div>
+              </template>
+              <template x-if="previewTheme === 'minimal'">
+                <div><div class="mini-title !w-[38%]"></div><div class="mini-sub !w-[24%]"></div><div class="zen-circle"></div></div>
+              </template>
+              <template x-if="previewTheme !== 'tech' && previewTheme !== 'creative' && previewTheme !== 'minimal'">
+                <div><div class="mini-title"></div><div class="mini-sub"></div><div class="mini-grid"><div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"></div></div></div>
+              </template>
+              <span class="ai-generating">AI generating<span x-text="loadingDots"></span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- == TRUST STRIP == -->
+    <section class="trust-strip gsap-reveal" aria-label="Trust metrics">
+      <div class="trust-track">
+        <span>★ Rated #1 on Product Hunt</span><span>·</span><span>42,000+ Sites Generated</span><span>·</span><span>Trusted by teams at <strong>Stripe</strong> · <strong>Notion</strong> · <strong>Linear</strong> · <strong>Figma</strong></span>
+        <span>★ Rated #1 on Product Hunt</span><span>·</span><span>42,000+ Sites Generated</span>
+      </div>
+    </section>
+
+    <!-- == HOW IT WORKS == -->
+    <section id="how" class="section-pad" aria-labelledby="how-title">
+      <div class="container-a">
+        <header class="section-header max-w-3xl">
+          <p class="section-label">How it works</p>
+          <h2 id="how-title" class="section-title">From thought to website<br>in <span class="font-accent italic shimmer-text">three heartbeats.</span></h2>
+        </header>
+        <div class="steps-grid mt-14">
+          <div class="step-line"></div>
+          <article class="step-card glass-card">
+            <span class="step-number count-number" data-count="01">01</span><div class="icon-disc"><i data-lucide="keyboard" class="h-5 w-5"></i></div>
+            <h3 class="mt-8 font-display text-2xl font-bold">Type your vision</h3><p class="muted-copy mt-4">Tell AETHER what you want: a luxury brand site, a developer portfolio, a SaaS dashboard. Be as specific or as vague as you like.</p>
+          </article>
+          <article class="step-card glass-card">
+            <span class="step-number count-number" data-count="02">02</span><div class="icon-disc"><i data-lucide="wand-sparkles" class="h-5 w-5"></i></div>
+            <h3 class="mt-8 font-display text-2xl font-bold">AI builds in seconds</h3><p class="muted-copy mt-4">AETHER analyzes intent, selects a design system, generates code, and assembles a responsive, production-ready site while you watch.</p>
+          </article>
+          <article class="step-card glass-card">
+            <span class="step-number count-number" data-count="03">03</span><div class="icon-disc"><i data-lucide="rocket" class="h-5 w-5"></i></div>
+            <h3 class="mt-8 font-display text-2xl font-bold">Deploy instantly</h3><p class="muted-copy mt-4">One click. Your site is live on a custom domain, fully hosted, SEO-optimized, and ready for the world.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- == SHOWCASE == -->
+    <section id="showcase" class="section-pad bg-[var(--bg-deep)]" aria-labelledby="showcase-title">
+      <div class="container-a">
+        <header class="section-header mx-auto max-w-3xl text-center">
+          <p class="section-label justify-center">What AETHER creates</p>
+          <h2 id="showcase-title" class="section-title">See what <span class="font-accent italic shimmer-text">one prompt</span><br>can create.</h2>
+          <p class="muted-copy mt-5">Five completely different prompts. Five completely different worlds. All built in under 30 seconds.</p>
+        </header>
+        <div class="mt-9 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Showcase filters">
+          <template x-for="tab in showcaseTabs" :key="tab">
+            <button type="button" class="tab-pill" :class="{ 'is-active': activeFilter === tab }" @click="activeFilter = tab" x-text="tab"></button>
+          </template>
+        </div>
+        <div class="showcase-grid mt-12">
+          <article class="showcase-card wide" data-cursor="view" x-show="matchesFilter('Luxury')" x-transition>
+            <div class="showcase-head"><span class="tag">Luxury</span><span class="timestamp">Generated in 14s</span></div>
+            <div class="visual fashion-visual"><div class="fashion-frame"><h3>NOIR<br>COLLECTION</h3><div class="fashion-rule"></div><p class="max-w-[220px] text-xs uppercase tracking-[0.22em] text-[var(--silver-bright)]">Editorial silhouettes for a midnight house.</p></div><div class="fashion-dots"><span></span><span></span><span></span></div></div>
+            <div class="prompt-badge">A luxury fashion house with editorial photography and minimalist typography</div>
+            <div class="showcase-overlay"><button class="btn btn-gold" @click="openDemo('Luxury Fashion')">View Live Demo</button><span class="prompt-link">↗ A luxury fashion house with editorial photography...</span></div>
+          </article>
+
+          <article class="showcase-card narrow" data-cursor="view" x-show="matchesFilter('Tech')" x-transition>
+            <div class="showcase-head"><span class="tag tag-blue">Tech</span><span class="timestamp">Generated in 16s</span></div>
+            <div class="visual saas-visual"><div class="dash-side"></div><div class="dash-main"><div class="dash-metrics"><span></span><span></span><span></span></div><div class="dash-chart"><i style="height:48%"></i><i style="height:82%"></i><i style="height:58%"></i><i style="height:96%"></i><i style="height:72%"></i></div></div></div>
+            <div class="prompt-badge">A SaaS analytics dashboard with dark mode UI</div>
+            <div class="showcase-overlay"><button class="btn btn-gold" @click="openDemo('SaaS Dashboard')">View Live Demo</button><span class="prompt-link">↗ A SaaS analytics dashboard with dark mode UI...</span></div>
+          </article>
+
+          <article class="showcase-card pano" data-cursor="view" x-show="matchesFilter('Creative')" x-transition>
+            <div class="showcase-head"><span class="tag tag-purple">Creative</span><span class="timestamp">Generated in 12s</span></div>
+            <div class="visual creative-visual"><div class="creative-type">BOLD<br><em>studio</em><br>INDEX</div><div class="creative-squares"><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+            <div class="prompt-badge">A creative director's portfolio with bold experimental typography</div>
+            <div class="showcase-overlay"><button class="btn btn-gold" @click="openDemo('Creative Studio')">View Live Demo</button><span class="prompt-link">↗ A creative director's portfolio with bold experimental typography...</span></div>
+          </article>
+
+          <article class="showcase-card narrow" data-cursor="view" x-show="matchesFilter('Dark')" x-transition>
+            <div class="showcase-head"><span class="tag tag-orange">Dark</span><span class="timestamp">Generated in 18s</span></div>
+            <div class="visual cyber-visual"><div class="cyber-title">NEON<br>FORGE</div><div class="cyber-angle"></div></div>
+            <div class="prompt-badge">A cyberpunk gaming studio with neon aesthetics</div>
+            <div class="showcase-overlay"><button class="btn btn-gold" @click="openDemo('Cyberpunk Studio')">View Live Demo</button><span class="prompt-link">↗ A cyberpunk gaming studio with neon aesthetics...</span></div>
+          </article>
+
+          <article class="showcase-card wide" data-cursor="view" x-show="matchesFilter('Minimal')" x-transition>
+            <div class="showcase-head"><span class="tag tag-light">Minimal</span><span class="timestamp">Generated in 11s</span></div>
+            <div class="visual zen-visual"><div class="zen-word">Tea<br>Ceremony<br>House</div></div>
+            <div class="prompt-badge">A Japanese tea ceremony studio, ultra minimal</div>
+            <div class="showcase-overlay"><button class="btn btn-gold" @click="openDemo('Minimal Zen')">View Live Demo</button><span class="prompt-link">↗ A Japanese tea ceremony studio, ultra minimal...</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- == FEATURES == -->
+    <section id="features" class="section-pad" aria-labelledby="features-title">
+      <div class="container-a">
+        <header class="section-header max-w-3xl">
+          <p class="section-label">Features</p>
+          <h2 id="features-title" class="section-title">Everything you need.<br>Nothing you don't.</h2>
+        </header>
+        <div class="bento mt-12">
+          <article class="feature-card feature-large glass-card"><i data-lucide="brain" class="h-8 w-8 text-[var(--gold-bright)]"></i><h3 class="mt-6 font-display text-2xl font-bold">Context-aware AI design</h3><p class="muted-copy mt-3">AETHER doesn't just generate templates. It reads the intent behind your words. "Luxury watchmaker" becomes deep blacks, serif typography, and gold finishes. Automatically.</p><div class="prompt-map"><div class="map-row">Luxury watchmaker -> black, gold, serif</div><div class="map-row">Fintech SaaS -> navy, data, precision</div><div class="map-row">Artist portfolio -> kinetic, expressive</div><div class="map-row">Zen restaurant -> quiet, minimal, light</div></div></article>
+          <article class="feature-card feature-small glass-card"><i data-lucide="rocket" class="h-8 w-8 text-[var(--gold-bright)]"></i><h3 class="mt-6 font-display text-2xl font-bold">Live in 30 seconds</h3><p class="muted-copy mt-3">Click publish. Your site is on a live URL instantly.</p><div class="deploy-bar"><span></span></div></article>
+          <article class="feature-card feature-small glass-card"><i data-lucide="code-2" class="h-8 w-8 text-[var(--gold-bright)]"></i><h3 class="mt-6 font-display text-2xl font-bold">Own your code</h3><p class="muted-copy mt-3">Export clean HTML, React, or Next.js. No lock-in, no messy markup, no mystery boxes.</p></article>
+          <article class="feature-card feature-small glass-card"><i data-lucide="monitor-smartphone" class="h-8 w-8 text-[var(--gold-bright)]"></i><h3 class="mt-6 font-display text-2xl font-bold">Works everywhere</h3><p class="muted-copy mt-3">Every site is mobile-first and pixel-perfect across phones, tablets, laptops, and ultrawide displays.</p></article>
+          <article class="feature-card feature-small glass-card"><i data-lucide="refresh-cw" class="h-8 w-8 text-[var(--gold-bright)]"></i><h3 class="mt-6 font-display text-2xl font-bold">Refine with words</h3><p class="muted-copy mt-3">"Make it darker" or "Add a pricing section." AETHER understands revision prompts like a designer would.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- == TESTIMONIALS == -->
+    <section id="testimonials" class="section-pad bg-[var(--bg-deep)]" aria-labelledby="testimonials-title">
+      <div class="container-a">
+        <header class="section-header mx-auto max-w-3xl text-center">
+          <p class="section-label justify-center">Testimonials</p>
+          <h2 id="testimonials-title" class="section-title">Trusted by builders<br>who <span class="font-accent italic shimmer-text">know the difference.</span></h2>
+        </header>
+        <div class="testimonial-grid mt-12">
+          <template x-for="quote in testimonials" :key="quote.name">
+            <article class="testimonial-card glass-card"><div class="stars">★★★★★</div><p class="mt-5 font-accent text-lg italic leading-8 text-[var(--text-primary)]" x-text="'“' + quote.text + '”'"></p><div class="mt-6 flex items-center gap-3"><div class="avatar" x-text="quote.initials"></div><div><h3 class="font-display font-bold" x-text="quote.name"></h3><p class="text-sm text-[var(--text-secondary)]" x-text="quote.role"></p></div></div></article>
+          </template>
+        </div>
+      </div>
+    </section>
+
+    <!-- == PRICING == -->
+    <section id="pricing" class="section-pad" aria-labelledby="pricing-title">
+      <div class="container-a">
+        <header class="section-header mx-auto max-w-3xl text-center">
+          <p class="section-label justify-center">Pricing</p>
+          <h2 id="pricing-title" class="section-title">Simple pricing.<br>Serious results.</h2>
+          <div class="mt-8 toggle"><button type="button" :class="{ 'is-active': !annual }" @click="annual=false">Monthly</button><button type="button" :class="{ 'is-active': annual }" @click="annual=true">Annual <span class="ml-1 text-[0.62rem]">30% off</span></button></div>
+        </header>
+        <div class="pricing-grid mt-14">
+          <article class="pricing-card glass-card"><h3 class="font-display text-xl font-bold">Explorer</h3><p class="mt-2 text-[var(--text-secondary)]">For trying the future.</p><div class="mt-7 font-display text-5xl font-bold">£0<span class="text-base text-[var(--text-secondary)]">/mo</span></div><ul class="mt-7 space-y-3 text-sm text-[var(--text-secondary)]"><li>5 generates/month</li><li>1 published site</li><li>AETHER subdomain</li><li>Basic templates</li></ul><a href="#cta" class="btn btn-outline mt-8 w-full">Start Free</a></article>
+          <article class="pricing-card featured glass-card"><span class="tag">Most Popular</span><h3 class="mt-5 font-display text-xl font-bold">Builder</h3><p class="mt-2 text-[var(--text-secondary)]">For founders shipping fast.</p><div class="mt-7 font-display text-5xl font-bold">£<span x-text="annual ? '17' : '24'"></span><span class="text-base text-[var(--text-secondary)]">/mo</span></div><ul class="mt-7 space-y-3 text-sm text-[var(--text-secondary)]"><li>Unlimited generates</li><li>10 published sites</li><li>Custom domain</li><li>All templates and code export</li><li>Priority AI queue</li></ul><a href="#cta" class="btn btn-gold mt-8 w-full">Start Building</a></article>
+          <article class="pricing-card glass-card"><h3 class="font-display text-xl font-bold">Studio</h3><p class="mt-2 text-[var(--text-secondary)]">For agencies and teams.</p><div class="mt-7 font-display text-5xl font-bold">£79<span class="text-base text-[var(--text-secondary)]">/mo</span></div><ul class="mt-7 space-y-3 text-sm text-[var(--text-secondary)]"><li>Everything in Pro</li><li>White-label and API access</li><li>Client dashboard</li><li>50 published sites</li><li>Dedicated support and 10 seats</li></ul><a href="#cta" class="btn btn-outline mt-8 w-full">Contact Sales</a></article>
+        </div>
+        <p class="mt-9 text-center text-sm text-[var(--text-muted)]">No credit card required · Cancel anytime · SOC2 compliant · 14-day money-back guarantee</p>
+      </div>
+    </section>
+
+    <!-- == FINAL CTA == -->
+    <section id="cta" class="final-cta section-pad text-center" aria-labelledby="cta-title">
+      <div class="rings"><span></span><span></span><span></span></div>
+      <div class="container-a relative z-10 max-w-3xl">
+        <p class="section-label justify-center">The future of web design is here</p>
+        <h2 id="cta-title" class="section-title">Your next website starts<br>with <span class="font-accent italic shimmer-text">one sentence.</span></h2>
+        <p class="muted-copy mx-auto mt-5 max-w-xl">Join 42,000+ builders who stopped designing from scratch.</p>
+        <div class="prompt-shell mt-9" data-cursor="type">
+          <div class="prompt-inner">
+            <i data-lucide="sparkles" class="prompt-icon h-5 w-5"></i>
+            <textarea class="prompt-input" rows="2" maxlength="500" x-model="prompt" :placeholder="currentPlaceholder" @input="touchPreview" aria-label="Start your AETHER website prompt"></textarea>
+            <button type="button" class="btn btn-gold shrink-0" @click="generate()">Start Free -></button>
+          </div>
+        </div>
+        <p class="mt-5 text-sm text-[var(--text-muted)]">✦ Free forever · No design skills needed · Ship in 30 seconds</p>
+        <div class="mt-7 flex flex-wrap justify-center gap-3"><a href="#pricing" class="btn btn-gold">Start Free -></a><button type="button" class="btn btn-outline" @click="openDemo('2-minute Demo')">Watch 2-min Demo <i data-lucide="play" class="h-4 w-4"></i></button></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- == FOOTER == -->
+  <footer class="site-footer section-pad pb-8">
+    <div class="container-a">
+      <div class="footer-grid">
+        <div>
+          <a href="#home" class="flex items-center gap-3 font-display text-sm font-bold tracking-[0.35em] shimmer-text"><svg class="crystal" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 21 7.5v9L12 22l-9-5.5v-9L12 2Z" stroke="currentColor" stroke-width="1.3"/></svg>AETHER</a>
+          <p class="muted-copy mt-5 max-w-sm">The AI Website Architect that designs, builds, and deploys while you speak.</p>
+          <div class="mt-6 flex gap-2"><a class="social-btn" href="#" aria-label="Twitter"><i data-lucide="twitter" class="h-4 w-4"></i></a><a class="social-btn" href="#" aria-label="GitHub"><i data-lucide="github" class="h-4 w-4"></i></a><a class="social-btn" href="#" aria-label="LinkedIn"><i data-lucide="linkedin" class="h-4 w-4"></i></a><a class="social-btn" href="#" aria-label="Discord"><i data-lucide="message-circle" class="h-4 w-4"></i></a></div>
+        </div>
+        <div><h3 class="font-display text-sm font-bold uppercase tracking-[0.16em]">Product</h3><a class="footer-link" href="#features">Features</a><a class="footer-link" href="#showcase">Showcase</a><a class="footer-link" href="#pricing">Pricing</a><a class="footer-link" href="#cta">Launch</a></div>
+        <div><h3 class="font-display text-sm font-bold uppercase tracking-[0.16em]">Company</h3><a class="footer-link" href="#">About</a><a class="footer-link" href="#">Careers</a><a class="footer-link" href="#">Press</a><a class="footer-link" href="#">Contact</a></div>
+        <div><h3 class="font-display text-sm font-bold uppercase tracking-[0.16em]">Resources</h3><a class="footer-link" href="#">Docs</a><a class="footer-link" href="#">Templates</a><a class="footer-link" href="#">Status</a><a class="footer-link" href="#">Blog</a></div>
+        <div><h3 class="font-display text-sm font-bold uppercase tracking-[0.16em]">Legal</h3><a class="footer-link" href="#">Privacy</a><a class="footer-link" href="#">Terms</a><a class="footer-link" href="#">Security</a><a class="footer-link" href="#">GDPR</a></div>
+      </div>
+      <div class="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-6 text-sm text-[var(--text-muted)]">
+        <span>© 2025 AETHER AI Ltd. · Privacy · Terms · Status</span><span class="font-accent italic text-[var(--gold-dim)]">Built with AETHER itself.</span><span>🔒 SOC2 · GDPR</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" x-show="toast" x-transition x-cloak>
+    <p class="font-display text-sm font-bold text-[var(--gold-bright)]" x-text="toastTitle"></p>
+    <p class="mt-1 text-sm text-[var(--text-secondary)]">Live demo preview is queued. AETHER would open the generated site here.</p>
+  </div>
+
+  <script>
+    function aetherApp() {
+      return {
+        scrolled: false,
+        mobileOpen: false,
+        theme: document.documentElement.classList.contains('light') ? 'light' : 'dark',
+        prompt: '',
+        previewTouched: false,
+        generating: false,
+        ready: false,
+        activeFilter: 'All',
+        annual: false,
+        toast: false,
+        toastTitle: 'Demo ready',
+        placeholderIndex: 0,
+        dots: 0,
+        showcaseTabs: ['All', 'Luxury', 'Tech', 'Creative', 'Dark', 'Minimal'],
+        navLinks: [
+          { label: 'Features', href: '#features' },
+          { label: 'How It Works', href: '#how' },
+          { label: 'Showcase', href: '#showcase' },
+          { label: 'Pricing', href: '#pricing' },
+          { label: 'Blog', href: '#testimonials' }
+        ],
+        placeholders: [
+          'A luxury watchmaker brand with dark gold aesthetic...',
+          'A neon-lit cyberpunk portfolio for a 3D artist...',
+          'A clean SaaS dashboard for a fintech startup...',
+          'A cinematic fashion brand with editorial photography...',
+          'A minimal Japanese restaurant with zen aesthetics...'
+        ],
+        chips: [
+          { label: 'Luxury brand', prompt: 'A luxury watchmaker brand with deep black backgrounds, gold details, editorial photography, and refined serif typography.' },
+          { label: 'SaaS dashboard', prompt: 'A clean SaaS dashboard for a fintech startup with navy UI, live analytics, pricing, and conversion-focused sections.' },
+          { label: 'Portfolio', prompt: 'A creative 3D artist portfolio with bold typography, purple motion gradients, and immersive case studies.' },
+          { label: 'E-commerce', prompt: 'A cinematic e-commerce landing page for a premium fashion drop with product cards and a high-converting checkout CTA.' }
+        ],
+        testimonials: [
+          { initials: 'PM', name: 'Priya M.', role: 'Creative Director, Mumbai', text: "I shipped my entire agency's new website in 18 minutes. I'm not exaggerating. 18 minutes." },
+          { initials: 'LR', name: 'Luca R.', role: 'Indie Hacker, Rome', text: 'AETHER made me question why I spent 3 years learning Webflow. The quality of output is genuinely shocking.' },
+          { initials: 'JO', name: 'James O.', role: 'Freelance Developer, London', text: 'My clients think I hired a £20,000 design agency. I used AETHER and a coffee.' },
+          { initials: 'CW', name: 'Chen W.', role: 'Full-Stack Engineer, Singapore', text: "I'm a developer, not a designer. AETHER gave me a visual identity I'm actually proud of." },
+          { initials: 'SK', name: 'Sofia K.', role: 'E-commerce Founder, Berlin', text: 'Three prompts. A full e-commerce site. Stripe integrated. SEO done. I have no words.' },
+          { initials: 'KA', name: 'Kenji A.', role: 'UX Designer, Tokyo', text: 'The Minimal Japanese template it created for my studio won a design award. From a prompt.' }
+        ],
+        get currentPlaceholder() { return this.placeholders[this.placeholderIndex]; },
+        get loadingDots() { return '.'.repeat(this.dots + 1); },
+        get previewTheme() {
+          var p = this.prompt.toLowerCase();
+          if (p.includes('luxury') || p.includes('fashion') || p.includes('watch')) return 'luxury';
+          if (p.includes('tech') || p.includes('saas') || p.includes('dashboard') || p.includes('fintech')) return 'tech';
+          if (p.includes('creative') || p.includes('art') || p.includes('portfolio') || p.includes('studio')) return 'creative';
+          if (p.includes('minimal') || p.includes('clean') || p.includes('japanese') || p.includes('zen')) return 'minimal';
+          return 'dark';
+        },
+        get previewThemeClass() {
+          return {
+            luxury: 'theme-luxury',
+            tech: 'theme-tech',
+            creative: 'theme-creative',
+            minimal: 'theme-minimal',
+            dark: 'theme-dark'
+          }[this.previewTheme];
+        },
+        init() {
+          this.scrolled = window.scrollY > 100;
+          window.addEventListener('scroll', () => { this.scrolled = window.scrollY > 100; }, { passive: true });
+          window.setInterval(() => { this.placeholderIndex = (this.placeholderIndex + 1) % this.placeholders.length; }, 3000);
+          window.setInterval(() => { this.dots = (this.dots + 1) % 3; }, 420);
+        },
+        toggleTheme() {
+          this.theme = this.theme === 'dark' ? 'light' : 'dark';
+          document.documentElement.classList.toggle('light', this.theme === 'light');
+          document.documentElement.classList.toggle('dark', this.theme === 'dark');
+          localStorage.setItem('aether-theme', this.theme);
+          this.$nextTick(function () { if (window.lucide) window.lucide.createIcons(); });
+        },
+        toggleMobile() {
+          this.mobileOpen = !this.mobileOpen;
+          this.$nextTick(function () {
+            if (window.gsap && this.mobileOpen) {
+              gsap.fromTo('.mobile-menu-item', { y: 40, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.1, duration: 0.55, ease: 'power3.out' });
+            }
+            if (window.lucide) window.lucide.createIcons();
+          }.bind(this));
+        },
+        fillPrompt(value) {
+          this.prompt = value;
+          this.previewTouched = true;
+          this.ready = false;
+        },
+        touchPreview() {
+          this.previewTouched = true;
+          this.ready = false;
+        },
+        generate() {
+          this.previewTouched = true;
+          this.generating = true;
+          this.ready = false;
+          window.setTimeout(function () {
+            this.generating = false;
+            this.ready = true;
+            this.openDemo('Generated Website');
+            this.$nextTick(function () { if (window.lucide) window.lucide.createIcons(); });
+          }.bind(this), 2000);
+        },
+        matchesFilter(category) {
+          return this.activeFilter === 'All' || this.activeFilter === category;
+        },
+        openDemo(title) {
+          this.toastTitle = title + ' ready';
+          this.toast = true;
+          window.setTimeout(function () { this.toast = false; }.bind(this), 2800);
+        }
+      };
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.gsap && window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+      if (window.lucide) window.lucide.createIcons();
+
+      gsap.set('.gsap-reveal, .section-header, .step-card, .showcase-card, .feature-card, .testimonial-card, .pricing-card', { willChange: 'transform, opacity' });
+
+      var loaderTl = gsap.timeline();
+      loaderTl
+        .to('.loader-word span', { y: 0, opacity: 1, stagger: 0.08, duration: 0.72, ease: 'power3.out' })
+        .to('.loader-progress', { width: '100%', duration: 1.4, ease: 'power2.inOut' }, 0.1);
+
+      var master = gsap.timeline({ paused: true, defaults: { ease: 'power4.out' } });
+      master
+        .to('.site-nav', { y: 0, opacity: 1, duration: 0.75 }, 0)
+        .from('.hero-badge', { scale: 0.8, opacity: 0, duration: 0.65 }, 0.2)
+        .from('.hero-word', { y: 80, opacity: 0, stagger: 0.06, duration: 0.9 }, 0.4)
+        .from('.hero-copy', { y: 20, opacity: 0, duration: 0.65 }, 0.85)
+        .from('.prompt-shell', { y: 30, scale: 0.97, opacity: 0, duration: 0.75 }, 1.0)
+        .from('.prompt-chip', { y: 10, opacity: 0, stagger: 0.05, duration: 0.45 }, 1.2);
+
+      window.setTimeout(function () {
+        gsap.to('.page-loader', { opacity: 0, duration: 0.55, pointerEvents: 'none', onComplete: function () {
+          document.querySelector('.page-loader').style.display = 'none';
+          master.play();
+        }});
+      }, 1800);
+
+      gsap.utils.toArray('.section-header').forEach(function (header) {
+        gsap.from(header, { scrollTrigger: { trigger: header, start: 'top 82%' }, y: 30, opacity: 0, duration: 0.8, ease: 'power3.out' });
+      });
+      gsap.from('.step-card', { scrollTrigger: { trigger: '#how', start: 'top 70%' }, y: 50, opacity: 0, stagger: 0.12, duration: 0.85, ease: 'power3.out' });
+      gsap.to('.step-line', { scrollTrigger: { trigger: '#how', start: 'top 72%' }, scaleX: 1, duration: 1.3, ease: 'power2.inOut' });
+      gsap.from('.showcase-card', { scrollTrigger: { trigger: '#showcase', start: 'top 70%' }, y: 60, opacity: 0, scale: 0.96, stagger: 0.1, duration: 0.85, ease: 'power3.out' });
+      gsap.from('.feature-card', { scrollTrigger: { trigger: '#features', start: 'top 70%' }, y: 36, opacity: 0, stagger: 0.08, duration: 0.75, ease: 'power3.out' });
+      gsap.from('.testimonial-card', { scrollTrigger: { trigger: '#testimonials', start: 'top 70%' }, y: 40, opacity: 0, stagger: 0.1, duration: 0.75, ease: 'power3.out' });
+      gsap.from('.pricing-card', { scrollTrigger: { trigger: '#pricing', start: 'top 70%' }, y: 30, opacity: 0, scale: 0.97, stagger: 0.12, duration: 0.8, ease: 'power3.out' });
+      gsap.from('.final-cta .container-a', { scrollTrigger: { trigger: '#cta', start: 'top 76%' }, scale: 0.96, opacity: 0, duration: 0.9, ease: 'power3.out' });
+
+      var navLinks = Array.from(document.querySelectorAll('.nav-link[href^="#"]'));
+      var sections = navLinks.map(function (link) { return document.querySelector(link.getAttribute('href')); }).filter(Boolean);
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            navLinks.forEach(function (link) { link.classList.toggle('is-active', link.getAttribute('href') === '#' + entry.target.id); });
+          }
+        });
+      }, { rootMargin: '-35% 0px -55% 0px', threshold: 0.01 });
+      sections.forEach(function (section) { observer.observe(section); });
+
+      var dot = document.querySelector('.cursor-dot');
+      var ring = document.querySelector('.cursor-ring');
+      var mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+      var pos = { x: mouse.x, y: mouse.y };
+      var cursorEnabled = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      if (cursorEnabled && dot && ring) {
+        window.addEventListener('mousemove', function (event) {
+          mouse.x = event.clientX;
+          mouse.y = event.clientY;
+          dot.style.opacity = '1';
+          ring.style.opacity = '1';
+          dot.style.transform = 'translate3d(' + mouse.x + 'px,' + mouse.y + 'px,0) translate(-50%,-50%)';
+        }, { passive: true });
+        function renderCursor() {
+          pos.x += (mouse.x - pos.x) * 0.1;
+          pos.y += (mouse.y - pos.y) * 0.1;
+          ring.style.transform = 'translate3d(' + pos.x + 'px,' + pos.y + 'px,0) translate(-50%,-50%)';
+          requestAnimationFrame(renderCursor);
+        }
+        renderCursor();
+        document.addEventListener('mouseover', function (event) {
+          var interactive = event.target.closest('a, button, .prompt-chip, .tab-pill');
+          var type = event.target.closest('[data-cursor="type"], textarea');
+          var view = event.target.closest('[data-cursor="view"]');
+          document.body.classList.toggle('cursor-hover', Boolean(interactive));
+          document.body.classList.toggle('cursor-type', Boolean(type));
+          document.body.classList.toggle('cursor-view', Boolean(view));
+          ring.textContent = type ? 'TYPE ↵' : (view ? 'VIEW →' : '');
+        });
+      }
+    });
+  </script>
+</body>
+</html>

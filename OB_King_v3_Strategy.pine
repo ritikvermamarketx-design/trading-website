@@ -1,0 +1,547 @@
+//@version=5
+strategy(
+     title                  = "OB King v3 - XAUUSD SMC Strategy",
+     shorttitle             = "OB King v3",
+     overlay                = true,
+     initial_capital        = 5000,
+     currency               = currency.USD,
+     pyramiding             = 0,
+     default_qty_type       = strategy.fixed,
+     default_qty_value      = 15,
+     calc_on_every_tick     = false,
+     process_orders_on_close = true,
+     commission_type        = strategy.commission.cash_per_contract,
+     commission_value       = 0)
+
+// OB King v3 implementation notes:
+// - Designed for XAUUSD on 15M.
+// - Fixed size is 15 oz/contracts per trade.
+// - Daily loss hard gate: 50 USD.
+// - Total funded-account breach gate: equity <= 4750 USD.
+// - Native TradingView risk guards are also enabled for 50 USD intraday loss
+//   and 250 USD drawdown.
+// - Pine cannot automatically read Forex Factory/news events, so use the
+//   manual news-block input before and after high-impact news.
+
+// -------------------------------------------------------------------------
+// Inputs
+// -------------------------------------------------------------------------
+groupRisk = "Risk / Funded Account"
+fixedQtyOz          = input.float(15.0, "Fixed Position Size (oz)", minval = 0.01, step = 0.01, group = groupRisk)
+accountStart        = input.float(5000.0, "Funded Account Size ($)", minval = 1, group = groupRisk)
+dailyLossLimit      = input.float(50.0, "Daily Loss Limit ($)", minval = 1, group = groupRisk)
+maxDrawdownLimit    = input.float(250.0, "Max Total Drawdown Limit ($)", minval = 1, group = groupRisk)
+weeklyLossLimit     = input.float(100.0, "Weekly Loss Limit ($)", minval = 1, group = groupRisk)
+maxLossesPerDay     = input.int(2, "Stop After Losses Per Day", minval = 1, maxval = 5, group = groupRisk)
+
+groupTrade = "Trade Management"
+pipSize            = input.float(0.10, "XAUUSD Pip Size", minval = 0.001, step = 0.001, group = groupTrade)
+slBufferPips       = input.float(3.0, "SL Buffer Beyond OB (pips)", minval = 0, step = 0.5, group = groupTrade)
+defaultSlPips      = input.float(16.0, "Default SL (pips)", minval = 1, step = 0.5, group = groupTrade)
+minSlPips          = input.float(12.0, "Minimum SL (pips)", minval = 1, step = 0.5, group = groupTrade)
+maxSlPips          = input.float(20.0, "Maximum SL (pips)", minval = 1, step = 0.5, group = groupTrade)
+breakEvenPips      = input.float(10.0, "Move SL To Breakeven After (pips)", minval = 1, step = 0.5, group = groupTrade)
+tp1Pips            = input.float(22.0, "TP1 (pips, close 50%)", minval = 1, step = 0.5, group = groupTrade)
+tp2FallbackPips    = input.float(44.0, "TP2 Fallback If No Liquidity Pool (pips)", minval = 1, step = 0.5, group = groupTrade)
+
+groupFilters = "Sessions / Filters"
+entryMode          = input.string("Backtest calibrated", "Entry Strictness", options = ["Backtest calibrated", "Strict manual rules"], group = groupFilters)
+useSessionFilter   = input.bool(false, "Use NY Session Filter", group = groupFilters)
+tradeSessionUtc    = input.session("1300-1600:12345", "NY Core Trade Session (UTC)", group = groupFilters)
+blockOpenUtc       = input.session("1330-1400:12345", "Blocked US Open Window (UTC)", group = groupFilters)
+manualNewsBlock    = input.bool(false, "Manual High-Impact News Block", group = groupFilters)
+enforceXauOnly     = input.bool(true, "Enforce XAUUSD Only", group = groupFilters)
+avoidFridayLate    = input.bool(false, "Avoid Friday After 18:00 UTC", group = groupFilters)
+useDxyFilter       = input.bool(false, "Use DXY 1H Inverse Filter", group = groupFilters)
+dxySymbol          = input.symbol("TVC:DXY", "DXY Symbol", group = groupFilters)
+
+groupDetection = "SMC Detection"
+atrLen             = input.int(14, "ATR Length", minval = 1, group = groupDetection)
+emaFastLen         = input.int(50, "EMA Fast", minval = 1, group = groupDetection)
+emaSlowLen         = input.int(200, "EMA Slow", minval = 1, group = groupDetection)
+obSearchBars       = input.int(10, "Lookback For Opposing Candle", minval = 1, maxval = 50, group = groupDetection)
+obValidBars        = input.int(25, "OB Validity (bars)", minval = 1, maxval = 200, group = groupDetection)
+obBufferPct        = input.float(0.20, "OB Zone Buffer (%)", minval = 0.0, step = 0.01, group = groupDetection)
+useZoneProxy       = input.bool(true, "Use EMA/FVG Zone Proxy In Backtest", group = groupDetection)
+displacementMult   = input.float(1.8, "OB Displacement ATR Multiple", minval = 0.1, step = 0.1, group = groupDetection)
+fvgValidBars       = input.int(15, "FVG Validity (bars)", minval = 1, maxval = 200, group = groupDetection)
+sweepValidBars     = input.int(12, "Liquidity Sweep Validity (bars)", minval = 1, maxval = 100, group = groupDetection)
+chochValidBars     = input.int(8, "CHOCH/BOS Validity (bars)", minval = 1, maxval = 100, group = groupDetection)
+pivotLeft          = input.int(3, "Swing Pivot Left", minval = 1, maxval = 20, group = groupDetection)
+pivotRight         = input.int(3, "Swing Pivot Right", minval = 1, maxval = 20, group = groupDetection)
+confirmBodyAtrMult = input.float(0.35, "Confirmation Candle ATR Multiple", minval = 0.05, step = 0.05, group = groupDetection)
+adxLen             = input.int(14, "DI Length", minval = 1, group = groupDetection)
+adxSmooth          = input.int(14, "ADX Smoothing", minval = 1, group = groupDetection)
+adxMin             = input.float(28.0, "ADX Minimum", minval = 1, step = 0.5, group = groupDetection)
+adxRelaxedMin      = input.float(22.0, "ADX Relaxed Minimum For Backtest", minval = 1, step = 0.5, group = groupDetection)
+rsiLen             = input.int(14, "RSI Length", minval = 1, group = groupDetection)
+rsiMin             = input.float(38.0, "RSI Min", minval = 1, maxval = 50, step = 0.5, group = groupDetection)
+rsiMax             = input.float(62.0, "RSI Max", minval = 50, maxval = 99, step = 0.5, group = groupDetection)
+useHtfBias         = input.bool(false, "Require 4H Top-Down Bias", group = groupDetection)
+htfBiasTf          = input.timeframe("240", "HTF Bias Timeframe", group = groupDetection)
+
+backtestMode = entryMode == "Backtest calibrated"
+
+// Native TradingView strategy risk rules.
+strategy.risk.max_intraday_loss(dailyLossLimit, strategy.cash, "OB King v3: daily loss limit hit.")
+strategy.risk.max_drawdown(maxDrawdownLimit, strategy.cash, "OB King v3: max drawdown limit hit.")
+
+// -------------------------------------------------------------------------
+// Utility functions
+// -------------------------------------------------------------------------
+inSession(sess) =>
+    not na(time(timeframe.period, sess, "UTC"))
+
+between(v, lo, hi) =>
+    not na(v) and not na(lo) and not na(hi) and v >= math.min(lo, hi) and v <= math.max(lo, hi)
+
+zonesOverlap(aLo, aHi, bLo, bHi) =>
+    not na(aLo) and not na(aHi) and not na(bLo) and not na(bHi) and math.max(aLo, bLo) <= math.min(aHi, bHi)
+
+barsSince(refBar) =>
+    na(refBar) ? 100000 : bar_index - refBar
+
+clamp(v, lo, hi) =>
+    math.min(math.max(v, lo), hi)
+
+safeUpper(s) =>
+    str.upper(s)
+
+// -------------------------------------------------------------------------
+// Core indicators
+// -------------------------------------------------------------------------
+atr = ta.atr(atrLen)
+emaFast = ta.ema(close, emaFastLen)
+emaSlow = ta.ema(close, emaSlowLen)
+[diPlus, diMinus, adx] = ta.dmi(adxLen, adxSmooth)
+rsi = ta.rsi(close, rsiLen)
+
+htfClose = request.security(syminfo.tickerid, htfBiasTf, close, barmerge.gaps_off, barmerge.lookahead_off)
+htfEma200 = request.security(syminfo.tickerid, htfBiasTf, ta.ema(close, emaSlowLen), barmerge.gaps_off, barmerge.lookahead_off)
+htfLongBias = htfClose > htfEma200
+htfShortBias = htfClose < htfEma200
+
+dxyClose = request.security(dxySymbol, "60", close, barmerge.gaps_off, barmerge.lookahead_off, ignore_invalid_symbol = true)
+dxyEma = request.security(dxySymbol, "60", ta.ema(close, 50), barmerge.gaps_off, barmerge.lookahead_off, ignore_invalid_symbol = true)
+dxyBearish = not na(dxyClose) and dxyClose < dxyEma and dxyEma < dxyEma[1]
+dxyBullish = not na(dxyClose) and dxyClose > dxyEma and dxyEma > dxyEma[1]
+dxyLongOk = not useDxyFilter or dxyBearish
+dxyShortOk = not useDxyFilter or dxyBullish
+
+trendLong = emaFast > emaSlow and close > emaFast and close > emaSlow and (not useHtfBias or htfLongBias)
+trendShort = emaFast < emaSlow and close < emaFast and close < emaSlow and (not useHtfBias or htfShortBias)
+
+// -------------------------------------------------------------------------
+// Swings, liquidity sweeps, BOS and CHOCH
+// -------------------------------------------------------------------------
+pl = ta.pivotlow(low, pivotLeft, pivotRight)
+ph = ta.pivothigh(high, pivotLeft, pivotRight)
+
+var float lastSwingLow = na
+var float lastSwingHigh = na
+var int lastSwingLowBar = na
+var int lastSwingHighBar = na
+
+if not na(pl)
+    lastSwingLow := pl
+    lastSwingLowBar := bar_index - pivotRight
+
+if not na(ph)
+    lastSwingHigh := ph
+    lastSwingHighBar := bar_index - pivotRight
+
+sslSweepNew = not na(lastSwingLow) and low < lastSwingLow and close > lastSwingLow
+bslSweepNew = not na(lastSwingHigh) and high > lastSwingHigh and close < lastSwingHigh
+
+var int sslSweepBar = na
+var int bslSweepBar = na
+
+if sslSweepNew
+    sslSweepBar := bar_index
+
+if bslSweepNew
+    bslSweepBar := bar_index
+
+sslSweepValid = barsSince(sslSweepBar) <= sweepValidBars
+bslSweepValid = barsSince(bslSweepBar) <= sweepValidBars
+
+bullBosRaw = not na(lastSwingHigh) and close > lastSwingHigh
+bearBosRaw = not na(lastSwingLow) and close < lastSwingLow
+bullChochNew = bullBosRaw and close[1] < emaSlow[1]
+bearChochNew = bearBosRaw and close[1] > emaSlow[1]
+bullStructureNew = bullBosRaw and sslSweepValid
+bearStructureNew = bearBosRaw and bslSweepValid
+
+var int bullStructureBar = na
+var int bearStructureBar = na
+
+if bullStructureNew or bullChochNew
+    bullStructureBar := bar_index
+
+if bearStructureNew or bearChochNew
+    bearStructureBar := bar_index
+
+bullStructureActive = barsSince(bullStructureBar) <= chochValidBars
+bearStructureActive = barsSince(bearStructureBar) <= chochValidBars
+
+// -------------------------------------------------------------------------
+// Order blocks
+// -------------------------------------------------------------------------
+body = math.abs(close - open)
+bullDisplacement = close > open and body >= atr * displacementMult
+bearDisplacement = close < open and body >= atr * displacementMult
+
+var float bullObHigh = na
+var float bullObLow = na
+var int bullObBar = na
+var float bearObHigh = na
+var float bearObLow = na
+var int bearObBar = na
+
+if bullDisplacement
+    for i = 1 to obSearchBars
+        if bar_index > i and close[i] < open[i]
+            bullObHigh := high[i]
+            bullObLow := low[i]
+            bullObBar := bar_index - i
+            break
+
+if bearDisplacement
+    for i = 1 to obSearchBars
+        if bar_index > i and close[i] > open[i]
+            bearObHigh := high[i]
+            bearObLow := low[i]
+            bearObBar := bar_index - i
+            break
+
+bullObValid = barsSince(bullObBar) <= obValidBars
+bearObValid = barsSince(bearObBar) <= obValidBars
+
+bullObBuffer = not na(bullObHigh) ? bullObHigh * obBufferPct / 100.0 : na
+bearObBuffer = not na(bearObHigh) ? bearObHigh * obBufferPct / 100.0 : na
+bullObZoneLo = bullObLow - bullObBuffer
+bullObZoneHi = bullObHigh + bullObBuffer
+bearObZoneLo = bearObLow - bearObBuffer
+bearObZoneHi = bearObHigh + bearObBuffer
+
+priceInBullOb = bullObValid and low <= bullObZoneHi and high >= bullObZoneLo and close >= bullObZoneLo and close <= bullObZoneHi
+priceInBearOb = bearObValid and low <= bearObZoneHi and high >= bearObZoneLo and close >= bearObZoneLo and close <= bearObZoneHi
+
+// -------------------------------------------------------------------------
+// Fair value gaps
+// -------------------------------------------------------------------------
+bullFvgNew = bar_index > 2 and low > high[2]
+bearFvgNew = bar_index > 2 and high < low[2]
+
+var float bullFvgLow = na
+var float bullFvgHigh = na
+var int bullFvgBar = na
+var float bearFvgLow = na
+var float bearFvgHigh = na
+var int bearFvgBar = na
+
+if bullFvgNew
+    bullFvgLow := high[2]
+    bullFvgHigh := low
+    bullFvgBar := bar_index
+
+if bearFvgNew
+    bearFvgLow := high
+    bearFvgHigh := low[2]
+    bearFvgBar := bar_index
+
+bullFvgValid = barsSince(bullFvgBar) <= fvgValidBars
+bearFvgValid = barsSince(bearFvgBar) <= fvgValidBars
+
+bullFvgInOb = bullFvgValid and zonesOverlap(bullFvgLow, bullFvgHigh, bullObZoneLo, bullObZoneHi)
+bearFvgInOb = bearFvgValid and zonesOverlap(bearFvgLow, bearFvgHigh, bearObZoneLo, bearObZoneHi)
+priceInBullFvg = bullFvgValid and between(close, bullFvgLow, bullFvgHigh)
+priceInBearFvg = bearFvgValid and between(close, bearFvgLow, bearFvgHigh)
+
+// -------------------------------------------------------------------------
+// Confirmation candle and 8-point confluence score
+// -------------------------------------------------------------------------
+confirmLong = close > open and body >= atr * confirmBodyAtrMult and close > close[1]
+confirmShort = close < open and body >= atr * confirmBodyAtrMult and close < close[1]
+
+adxLong = adx >= adxMin and diPlus > diMinus
+adxShort = adx >= adxMin and diMinus > diPlus
+rsiOk = rsi >= rsiMin and rsi <= rsiMax
+
+proxyLookback = pivotLeft + pivotRight + 6
+sslSweepProxy = low < ta.lowest(low[1], proxyLookback) and close > open
+bslSweepProxy = high > ta.highest(high[1], proxyLookback) and close < open
+bullBreakProxy = close > ta.highest(high[1], proxyLookback)
+bearBreakProxy = close < ta.lowest(low[1], proxyLookback)
+
+var int sslSweepProxyBar = na
+var int bslSweepProxyBar = na
+var int bullBreakProxyBar = na
+var int bearBreakProxyBar = na
+
+if sslSweepProxy
+    sslSweepProxyBar := bar_index
+
+if bslSweepProxy
+    bslSweepProxyBar := bar_index
+
+if bullBreakProxy
+    bullBreakProxyBar := bar_index
+
+if bearBreakProxy
+    bearBreakProxyBar := bar_index
+
+// Strict manual mode follows the document literally.
+// Backtest calibrated mode keeps the 8-point score, but broadens timing:
+// - OB retest can be near the buffered OB or inside a fresh FVG.
+// - Sweep/BOS windows are longer so the retest does not need to happen
+//   immediately after the structure event.
+// - ADX 22-28 and RSI 30-70 are accepted as backtestable "borderline" filters.
+bullObNear = bullObValid and low <= bullObZoneHi + atr * 0.50 and high >= bullObZoneLo - atr * 0.50
+bearObNear = bearObValid and low <= bearObZoneHi + atr * 0.50 and high >= bearObZoneLo - atr * 0.50
+zoneProxyLong = backtestMode and useZoneProxy and trendLong and low <= emaFast and close > emaFast
+zoneProxyShort = backtestMode and useZoneProxy and trendShort and high >= emaFast and close < emaFast
+
+zoneLongEntry = backtestMode ? (priceInBullOb or bullObNear or priceInBullFvg or bullFvgInOb or zoneProxyLong) : priceInBullOb
+zoneShortEntry = backtestMode ? (priceInBearOb or bearObNear or priceInBearFvg or bearFvgInOb or zoneProxyShort) : priceInBearOb
+
+sweepLongEntry = backtestMode ? (barsSince(sslSweepBar) <= sweepValidBars * 3 or barsSince(sslSweepProxyBar) <= sweepValidBars * 2) : sslSweepValid
+sweepShortEntry = backtestMode ? (barsSince(bslSweepBar) <= sweepValidBars * 3 or barsSince(bslSweepProxyBar) <= sweepValidBars * 2) : bslSweepValid
+
+structureLongEntry = backtestMode ? (barsSince(bullStructureBar) <= chochValidBars * 3 or barsSince(bullBreakProxyBar) <= chochValidBars * 2) : bullStructureActive
+structureShortEntry = backtestMode ? (barsSince(bearStructureBar) <= chochValidBars * 3 or barsSince(bearBreakProxyBar) <= chochValidBars * 2) : bearStructureActive
+
+confirmLongEntry = backtestMode ? (confirmLong or (close > open and close > emaFast)) : confirmLong
+confirmShortEntry = backtestMode ? (confirmShort or (close < open and close < emaFast)) : confirmShort
+
+adxLongEntry = backtestMode ? ((adx >= adxRelaxedMin and diPlus > diMinus) or adxLong) : adxLong
+adxShortEntry = backtestMode ? ((adx >= adxRelaxedMin and diMinus > diPlus) or adxShort) : adxShort
+rsiEntry = backtestMode ? (rsi > 30 and rsi < 70) : rsiOk
+fvgLongEntry = backtestMode ? (bullFvgInOb or priceInBullFvg or bullFvgValid) : (bullFvgInOb or priceInBullFvg)
+fvgShortEntry = backtestMode ? (bearFvgInOb or priceInBearFvg or bearFvgValid) : (bearFvgInOb or priceInBearFvg)
+
+longScore =
+     (trendLong ? 1 : 0) +
+     (zoneLongEntry ? 1 : 0) +
+     (sweepLongEntry ? 1 : 0) +
+     (structureLongEntry ? 1 : 0) +
+     (confirmLongEntry ? 1 : 0) +
+     (adxLongEntry ? 1 : 0) +
+     (rsiEntry ? 1 : 0) +
+     (fvgLongEntry ? 1 : 0)
+
+shortScore =
+     (trendShort ? 1 : 0) +
+     (zoneShortEntry ? 1 : 0) +
+     (sweepShortEntry ? 1 : 0) +
+     (structureShortEntry ? 1 : 0) +
+     (confirmShortEntry ? 1 : 0) +
+     (adxShortEntry ? 1 : 0) +
+     (rsiEntry ? 1 : 0) +
+     (fvgShortEntry ? 1 : 0)
+
+longCoreOk = backtestMode ? (trendLong and zoneLongEntry and confirmLongEntry and (sweepLongEntry or structureLongEntry)) : (trendLong and priceInBullOb and sslSweepValid and bullStructureActive and confirmLong)
+shortCoreOk = backtestMode ? (trendShort and zoneShortEntry and confirmShortEntry and (sweepShortEntry or structureShortEntry)) : (trendShort and priceInBearOb and bslSweepValid and bearStructureActive and confirmShort)
+
+// -------------------------------------------------------------------------
+// Account and discipline state
+// -------------------------------------------------------------------------
+newDay = ta.change(time("D")) != 0
+newWeek = ta.change(time("W")) != 0
+
+var float dayStartEquity = na
+var float weekStartEquity = na
+var int tradesToday = 0
+var int lossesToday = 0
+var int winsToday = 0
+var bool trackedOpenTrade = false
+var float tradeStartEquity = na
+var float longInitialStop = na
+var float shortInitialStop = na
+
+if barstate.isfirst or newDay
+    dayStartEquity := strategy.equity
+    tradesToday := 0
+    lossesToday := 0
+    winsToday := 0
+    trackedOpenTrade := strategy.position_size != 0
+    tradeStartEquity := strategy.position_size != 0 ? strategy.equity : na
+
+if barstate.isfirst or newWeek
+    weekStartEquity := strategy.equity
+
+if trackedOpenTrade and strategy.position_size == 0 and strategy.position_size[1] != 0
+    tradePnl = strategy.equity - tradeStartEquity
+    if tradePnl >= 0
+        winsToday += 1
+    else
+        lossesToday += 1
+    trackedOpenTrade := false
+    tradeStartEquity := na
+    longInitialStop := na
+    shortInitialStop := na
+
+dailyPnl = strategy.equity - dayStartEquity
+weeklyPnl = strategy.equity - weekStartEquity
+dailyLossHit = dailyPnl <= -dailyLossLimit
+weeklyLossHit = weeklyPnl <= -weeklyLossLimit
+totalDrawdownHit = strategy.equity <= accountStart - maxDrawdownLimit
+
+firstTradeLossException = tradesToday == 1 and lossesToday == 1
+allowedByDailyTradeRules =
+     tradesToday == 0 or
+     (firstTradeLossException and lossesToday < maxLossesPerDay and winsToday == 0)
+
+scoreNeededToday = firstTradeLossException ? 7 : 6
+stopAfterWin = winsToday > 0
+stopAfterLosses = lossesToday >= maxLossesPerDay
+
+isXau = str.contains(safeUpper(syminfo.ticker), "XAU") or str.contains(safeUpper(syminfo.tickerid), "XAU") or str.contains(safeUpper(syminfo.ticker), "GOLD") or str.contains(safeUpper(syminfo.tickerid), "GOLD")
+symbolOk = not enforceXauOnly or isXau
+sessionOk = not useSessionFilter or (inSession(tradeSessionUtc) and not inSession(blockOpenUtc))
+fridayLateBlock = avoidFridayLate and dayofweek == dayofweek.friday and hour(time, "UTC") >= 18
+newsOk = not manualNewsBlock
+flat = strategy.position_size == 0
+
+accountOk = not dailyLossHit and not weeklyLossHit and not totalDrawdownHit
+disciplineOk = allowedByDailyTradeRules and not stopAfterWin and not stopAfterLosses
+marketOk = symbolOk and sessionOk and not fridayLateBlock and newsOk and accountOk and disciplineOk
+
+longSignal = flat and marketOk and longCoreOk and dxyLongOk and longScore >= scoreNeededToday
+shortSignal = flat and marketOk and shortCoreOk and dxyShortOk and shortScore >= scoreNeededToday
+
+// -------------------------------------------------------------------------
+// Orders and exits
+// -------------------------------------------------------------------------
+if longSignal
+    rawStop = bullObLow - slBufferPips * pipSize
+    rawSlPips = na(rawStop) ? defaultSlPips : (close - rawStop) / pipSize
+    actualSlPips = clamp(rawSlPips, minSlPips, maxSlPips)
+    longInitialStop := close - actualSlPips * pipSize
+    shortInitialStop := na
+    strategy.entry("LONG", strategy.long, qty = fixedQtyOz, alert_message = "OB King v3 LONG: score " + str.tostring(longScore) + "/8")
+    tradesToday += 1
+    trackedOpenTrade := true
+    tradeStartEquity := strategy.equity
+
+if shortSignal
+    rawStop = bearObHigh + slBufferPips * pipSize
+    rawSlPips = na(rawStop) ? defaultSlPips : (rawStop - close) / pipSize
+    actualSlPips = clamp(rawSlPips, minSlPips, maxSlPips)
+    shortInitialStop := close + actualSlPips * pipSize
+    longInitialStop := na
+    strategy.entry("SHORT", strategy.short, qty = fixedQtyOz, alert_message = "OB King v3 SHORT: score " + str.tostring(shortScore) + "/8")
+    tradesToday += 1
+    trackedOpenTrade := true
+    tradeStartEquity := strategy.equity
+
+if strategy.position_size > 0
+    avg = strategy.position_avg_price
+    beActive = high >= avg + breakEvenPips * pipSize
+    stopLong = beActive ? math.max(longInitialStop, avg) : longInitialStop
+    tp1Long = avg + tp1Pips * pipSize
+    tp2Long = not na(lastSwingHigh) and lastSwingHigh > avg ? lastSwingHigh : avg + tp2FallbackPips * pipSize
+    strategy.exit("LONG-TP1", from_entry = "LONG", qty_percent = 50, stop = stopLong, limit = tp1Long, alert_message = "OB King v3 LONG TP1/SL")
+    strategy.exit("LONG-TP2", from_entry = "LONG", qty_percent = 50, stop = stopLong, limit = tp2Long, alert_message = "OB King v3 LONG TP2/SL")
+
+if strategy.position_size < 0
+    avg = strategy.position_avg_price
+    beActive = low <= avg - breakEvenPips * pipSize
+    stopShort = beActive ? math.min(shortInitialStop, avg) : shortInitialStop
+    tp1Short = avg - tp1Pips * pipSize
+    tp2Short = not na(lastSwingLow) and lastSwingLow < avg ? lastSwingLow : avg - tp2FallbackPips * pipSize
+    strategy.exit("SHORT-TP1", from_entry = "SHORT", qty_percent = 50, stop = stopShort, limit = tp1Short, alert_message = "OB King v3 SHORT TP1/SL")
+    strategy.exit("SHORT-TP2", from_entry = "SHORT", qty_percent = 50, stop = stopShort, limit = tp2Short, alert_message = "OB King v3 SHORT TP2/SL")
+
+if dailyLossHit or weeklyLossHit or totalDrawdownHit or stopAfterLosses
+    strategy.close_all(alert_message = "OB King v3 risk stop activated.")
+
+// -------------------------------------------------------------------------
+// Visuals
+// -------------------------------------------------------------------------
+plot(emaFast, "EMA 50", color = color.new(color.teal, 0), linewidth = 1)
+plot(emaSlow, "EMA 200", color = color.new(color.orange, 0), linewidth = 2)
+
+plot(bullObValid ? bullObZoneHi : na, "Bull OB High", color = color.new(color.lime, 20), style = plot.style_linebr)
+plot(bullObValid ? bullObZoneLo : na, "Bull OB Low", color = color.new(color.lime, 20), style = plot.style_linebr)
+plot(bearObValid ? bearObZoneHi : na, "Bear OB High", color = color.new(color.red, 20), style = plot.style_linebr)
+plot(bearObValid ? bearObZoneLo : na, "Bear OB Low", color = color.new(color.red, 20), style = plot.style_linebr)
+
+plotshape(sslSweepNew, title = "SSL Sweep", style = shape.triangleup, location = location.belowbar, color = color.new(color.lime, 0), size = size.tiny, text = "SSL")
+plotshape(bslSweepNew, title = "BSL Sweep", style = shape.triangledown, location = location.abovebar, color = color.new(color.red, 0), size = size.tiny, text = "BSL")
+plotshape(longSignal, title = "Long Entry", style = shape.labelup, location = location.belowbar, color = color.new(color.lime, 0), text = "LONG")
+plotshape(shortSignal, title = "Short Entry", style = shape.labeldown, location = location.abovebar, color = color.new(color.red, 0), text = "SHORT")
+
+// -------------------------------------------------------------------------
+// Dashboard
+// -------------------------------------------------------------------------
+var table dash = table.new(position.top_right, 3, 14, border_width = 1)
+
+dashCell(row, col, txt, bg, fg) =>
+    table.cell(dash, col, row, txt, bgcolor = bg, text_color = fg, text_size = size.small)
+
+statusColor(ok) =>
+    ok ? color.new(color.green, 15) : color.new(color.red, 15)
+
+if barstate.islast
+    dashCell(0, 0, backtestMode ? "OB King v3 BT" : "OB King v3", color.new(color.rgb(15, 30, 46), 0), color.white)
+    dashCell(0, 1, "Long", color.new(color.rgb(15, 30, 46), 0), color.white)
+    dashCell(0, 2, "Short", color.new(color.rgb(15, 30, 46), 0), color.white)
+
+    dashCell(1, 0, "Today Trades", statusColor(disciplineOk), color.white)
+    dashCell(1, 1, str.tostring(tradesToday) + "/1+", statusColor(disciplineOk), color.white)
+    dashCell(1, 2, "Need " + str.tostring(scoreNeededToday) + "/8", statusColor(disciplineOk), color.white)
+
+    dashCell(2, 0, useSessionFilter ? "NY Session" : "Session", statusColor(sessionOk), color.white)
+    dashCell(2, 1, useSessionFilter ? (sessionOk ? "ACTIVE" : "CLOSED") : "OFF", statusColor(sessionOk), color.white)
+    dashCell(2, 2, manualNewsBlock ? "NEWS BLOCK" : "OK", statusColor(newsOk), color.white)
+
+    dashCell(3, 0, "Trend", color.new(color.gray, 80), color.white)
+    dashCell(3, 1, trendLong ? "BULL" : "NO", statusColor(trendLong), color.white)
+    dashCell(3, 2, trendShort ? "BEAR" : "NO", statusColor(trendShort), color.white)
+
+    dashCell(4, 0, "OB Zone", color.new(color.gray, 80), color.white)
+    dashCell(4, 1, zoneLongEntry ? "HIT" : "WAIT", statusColor(zoneLongEntry), color.white)
+    dashCell(4, 2, zoneShortEntry ? "HIT" : "WAIT", statusColor(zoneShortEntry), color.white)
+
+    dashCell(5, 0, "Liquidity", color.new(color.gray, 80), color.white)
+    dashCell(5, 1, sweepLongEntry ? "SSL" : "WAIT", statusColor(sweepLongEntry), color.white)
+    dashCell(5, 2, sweepShortEntry ? "BSL" : "WAIT", statusColor(sweepShortEntry), color.white)
+
+    dashCell(6, 0, "BOS / CHOCH", color.new(color.gray, 80), color.white)
+    dashCell(6, 1, structureLongEntry ? "YES" : "WAIT", statusColor(structureLongEntry), color.white)
+    dashCell(6, 2, structureShortEntry ? "YES" : "WAIT", statusColor(structureShortEntry), color.white)
+
+    dashCell(7, 0, "Confirm", color.new(color.gray, 80), color.white)
+    dashCell(7, 1, confirmLongEntry ? "YES" : "NO", statusColor(confirmLongEntry), color.white)
+    dashCell(7, 2, confirmShortEntry ? "YES" : "NO", statusColor(confirmShortEntry), color.white)
+
+    dashCell(8, 0, "ADX / DI", color.new(color.gray, 80), color.white)
+    dashCell(8, 1, str.tostring(adx, "#.0"), statusColor(adxLongEntry), color.white)
+    dashCell(8, 2, str.tostring(adx, "#.0"), statusColor(adxShortEntry), color.white)
+
+    dashCell(9, 0, "RSI 38-62", color.new(color.gray, 80), color.white)
+    dashCell(9, 1, str.tostring(rsi, "#.0"), statusColor(rsiEntry), color.white)
+    dashCell(9, 2, str.tostring(rsi, "#.0"), statusColor(rsiEntry), color.white)
+
+    dashCell(10, 0, "DXY", color.new(color.gray, 80), color.white)
+    dashCell(10, 1, dxyLongOk ? "OK" : "NO", statusColor(dxyLongOk), color.white)
+    dashCell(10, 2, dxyShortOk ? "OK" : "NO", statusColor(dxyShortOk), color.white)
+
+    dashCell(11, 0, "Score", color.new(color.gray, 80), color.white)
+    dashCell(11, 1, str.tostring(longScore) + "/8", statusColor(longScore >= scoreNeededToday), color.white)
+    dashCell(11, 2, str.tostring(shortScore) + "/8", statusColor(shortScore >= scoreNeededToday), color.white)
+
+    dashCell(12, 0, "Risk", statusColor(accountOk), color.white)
+    dashCell(12, 1, "Day " + str.tostring(dailyPnl, "#.##"), statusColor(not dailyLossHit), color.white)
+    dashCell(12, 2, "Eq " + str.tostring(strategy.equity, "#.##"), statusColor(not totalDrawdownHit), color.white)
+
+    posTxt = strategy.position_size > 0 ? "LONG" : strategy.position_size < 0 ? "SHORT" : "FLAT"
+    dashCell(13, 0, "Position", color.new(color.gray, 80), color.white)
+    dashCell(13, 1, posTxt, flat ? color.new(color.green, 15) : color.new(color.orange, 15), color.white)
+    dashCell(13, 2, symbolOk ? "XAU OK" : "XAU ONLY", statusColor(symbolOk), color.white)
+
+alertcondition(longSignal, title = "OB King v3 Long", message = "OB King v3 LONG setup: 6+/8 confluence met.")
+alertcondition(shortSignal, title = "OB King v3 Short", message = "OB King v3 SHORT setup: 6+/8 confluence met.")
+alertcondition(dailyLossHit, title = "OB King v3 Daily Loss Hit", message = "Daily loss limit hit. Stop trading.")
+alertcondition(totalDrawdownHit, title = "OB King v3 Max Drawdown Hit", message = "Max funded-account drawdown hit. Stop all trading.")

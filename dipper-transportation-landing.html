@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dipper Transportation | Trucking That Keeps Work Moving</title>
+  <meta name="description" content="A 3D swipe landing page for Dipper Transportation, a trusted trucking partner for clear routes, careful handling, and human dispatch support.">
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f8f7f2;
+      --muted: #c9c3b4;
+      --charcoal: #0d1110;
+      --panel: rgba(15, 18, 16, 0.72);
+      --panel-strong: rgba(18, 24, 22, 0.9);
+      --line: rgba(248, 247, 242, 0.18);
+      --orange: #ff7a1a;
+      --mint: #7be0b2;
+      --steel: #9bb4c8;
+      --yellow: #ffd166;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.36);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--charcoal);
+      color: var(--ink);
+    }
+
+    body {
+      min-height: 100vh;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      display: block;
+      background: #101311;
+    }
+
+    .shade {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(13, 17, 16, 0.88) 0%, rgba(13, 17, 16, 0.64) 42%, rgba(13, 17, 16, 0.2) 100%),
+        linear-gradient(180deg, rgba(13, 17, 16, 0.18) 0%, rgba(13, 17, 16, 0.28) 62%, rgba(13, 17, 16, 0.78) 100%);
+    }
+
+    .brand-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 18px clamp(20px, 4vw, 58px);
+      pointer-events: none;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      letter-spacing: 0;
+      font-weight: 800;
+      pointer-events: auto;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid rgba(255, 122, 26, 0.52);
+      background: rgba(255, 122, 26, 0.14);
+      color: var(--orange);
+      box-shadow: 0 0 24px rgba(255, 122, 26, 0.2);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .ghost-button,
+    .solid-button,
+    .icon-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: rgba(15, 18, 16, 0.56);
+      min-height: 44px;
+      cursor: pointer;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .ghost-button,
+    .solid-button {
+      padding: 0 18px;
+      font-weight: 800;
+    }
+
+    .solid-button {
+      border-color: rgba(255, 122, 26, 0.9);
+      background: var(--orange);
+      color: #1d1108;
+      box-shadow: 0 16px 40px rgba(255, 122, 26, 0.2);
+    }
+
+    .ghost-button:hover,
+    .solid-button:hover,
+    .icon-button:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.48);
+    }
+
+    .icon-button {
+      width: 44px;
+      padding: 0;
+    }
+
+    .icon-button svg {
+      width: 20px;
+      height: 20px;
+      stroke-width: 2.2;
+    }
+
+    .pager {
+      position: fixed;
+      right: clamp(16px, 3vw, 34px);
+      top: 50%;
+      z-index: 9;
+      display: grid;
+      gap: 10px;
+      transform: translateY(-50%);
+    }
+
+    .pager button {
+      width: 11px;
+      height: 11px;
+      padding: 0;
+      border: 1px solid rgba(248, 247, 242, 0.42);
+      background: rgba(248, 247, 242, 0.16);
+      cursor: pointer;
+      transition: height 180ms ease, background 180ms ease, border-color 180ms ease;
+    }
+
+    .pager button[aria-current="true"] {
+      height: 34px;
+      border-color: var(--orange);
+      background: var(--orange);
+    }
+
+    .pages {
+      position: relative;
+      z-index: 3;
+      height: 100vh;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+    }
+
+    .pages::-webkit-scrollbar {
+      display: none;
+    }
+
+    .page {
+      min-height: 100vh;
+      scroll-snap-align: start;
+      display: grid;
+      align-items: center;
+      padding: 92px clamp(20px, 5vw, 76px) 42px;
+    }
+
+    .copy {
+      width: min(720px, 100%);
+    }
+
+    .copy.wide {
+      width: min(1040px, 100%);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 18px;
+      color: var(--mint);
+      font-size: clamp(0.76rem, 1.8vw, 0.86rem);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 34px;
+      height: 2px;
+      background: currentColor;
+    }
+
+    h1,
+    h2 {
+      margin: 0;
+      color: var(--ink);
+      letter-spacing: 0;
+      line-height: 0.94;
+    }
+
+    h1 {
+      font-size: clamp(3.1rem, 10.4vw, 8.6rem);
+      max-width: 980px;
+    }
+
+    h2 {
+      font-size: clamp(2.3rem, 7vw, 6.4rem);
+      max-width: 980px;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: clamp(1.05rem, 2.2vw, 1.36rem);
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    p {
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: clamp(1rem, 2.1vw, 1.18rem);
+      margin: 18px 0 0;
+      max-width: 760px;
+    }
+
+    .hero-line {
+      font-size: clamp(1.12rem, 2.8vw, 1.42rem);
+      max-width: 680px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 30px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(120px, 1fr));
+      gap: 12px;
+      width: min(620px, 100%);
+      margin-top: 34px;
+    }
+
+    .metric,
+    .service,
+    .testimonial,
+    .faq-item {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .metric {
+      padding: 16px;
+    }
+
+    .metric strong {
+      display: block;
+      color: var(--yellow);
+      font-size: clamp(1.6rem, 4vw, 2.5rem);
+      line-height: 1;
+    }
+
+    .metric span {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.35;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(300px, 1.1fr);
+      align-items: center;
+      gap: clamp(30px, 6vw, 80px);
+      width: min(1160px, 100%);
+    }
+
+    .route-panel {
+      border: 1px solid var(--line);
+      background: var(--panel-strong);
+      padding: clamp(18px, 3vw, 28px);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .route-step {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .route-step:last-child {
+      border-bottom: 0;
+    }
+
+    .route-step b {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      background: rgba(123, 224, 178, 0.14);
+      color: var(--mint);
+      font-size: 0.88rem;
+    }
+
+    .route-step strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--ink);
+      font-size: 1.02rem;
+    }
+
+    .route-step span {
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .service-grid,
+    .testimonial-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      width: min(1120px, 100%);
+      margin-top: 28px;
+    }
+
+    .service,
+    .testimonial {
+      min-height: 270px;
+      padding: 24px;
+    }
+
+    .service-icon {
+      display: grid;
+      width: 46px;
+      height: 46px;
+      place-items: center;
+      margin-bottom: 28px;
+      border: 1px solid rgba(255, 122, 26, 0.44);
+      color: var(--orange);
+      background: rgba(255, 122, 26, 0.12);
+    }
+
+    .service-icon svg {
+      width: 24px;
+      height: 24px;
+      stroke-width: 2;
+    }
+
+    .service p,
+    .testimonial p,
+    .faq-item p {
+      font-size: 0.98rem;
+      margin-top: 12px;
+    }
+
+    .section-g .testimonial-grid {
+      grid-template-columns: repeat(3, minmax(240px, 1fr));
+    }
+
+    .testimonial {
+      min-height: 350px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .person {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .avatar {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      font-size: 1.55rem;
+      background: rgba(248, 247, 242, 0.1);
+      border: 1px solid var(--line);
+    }
+
+    .person strong,
+    .person span {
+      display: block;
+    }
+
+    .person span {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .stars {
+      color: var(--yellow);
+      font-size: 0.94rem;
+      margin-bottom: 12px;
+    }
+
+    .comparison {
+      width: min(1120px, 100%);
+      margin-top: 28px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--panel-strong);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .comparison-row {
+      display: grid;
+      grid-template-columns: minmax(136px, 1.1fr) repeat(5, minmax(112px, 1fr));
+      min-width: 820px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .comparison-row:last-child {
+      border-bottom: 0;
+    }
+
+    .comparison-cell {
+      min-height: 72px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      border-right: 1px solid var(--line);
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .comparison-cell:last-child {
+      border-right: 0;
+    }
+
+    .comparison-row.header .comparison-cell {
+      color: var(--ink);
+      font-weight: 900;
+      background: rgba(255, 122, 26, 0.12);
+    }
+
+    .comparison-cell.branded {
+      color: var(--mint);
+      font-weight: 800;
+    }
+
+    .comparison-wrap {
+      overflow-x: auto;
+    }
+
+    .faq-list {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(230px, 1fr));
+      gap: 14px;
+      width: min(1420px, 100%);
+      margin-top: 28px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .faq-item {
+      min-height: 340px;
+      padding: 24px;
+    }
+
+    .faq-item h3 {
+      color: var(--mint);
+    }
+
+    .final {
+      min-height: 100vh;
+      align-items: end;
+      padding-bottom: clamp(48px, 9vw, 94px);
+    }
+
+    .final .copy {
+      width: min(940px, 100%);
+    }
+
+    .final h2 {
+      font-size: clamp(3rem, 9.2vw, 8.2rem);
+      max-width: 1050px;
+    }
+
+    .trust-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 28px;
+    }
+
+    .trust-strip span {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      background: rgba(248, 247, 242, 0.08);
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .urgency {
+      color: var(--yellow);
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 920px) {
+      .top-actions .ghost-button {
+        display: none;
+      }
+
+      .pager {
+        right: 10px;
+      }
+
+      .split,
+      .service-grid,
+      .testimonial-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .route-panel {
+        max-height: 42vh;
+        overflow-y: auto;
+      }
+
+      .service,
+      .testimonial {
+        min-height: auto;
+      }
+
+      .section-g .testimonial-grid {
+        grid-template-columns: 1fr;
+        max-height: 52vh;
+        overflow-y: auto;
+      }
+
+      .faq-list {
+        grid-template-columns: 1fr;
+        max-height: 58vh;
+      }
+
+      .faq-item {
+        min-height: auto;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .brand-bar {
+        padding: 14px 16px;
+      }
+
+      .brand span:last-child {
+        max-width: 152px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .page {
+        padding: 84px 18px 34px;
+      }
+
+      h1 {
+        font-size: clamp(2.74rem, 16vw, 4.8rem);
+      }
+
+      h2 {
+        font-size: clamp(2.18rem, 13vw, 4.3rem);
+      }
+
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .metric {
+        padding: 14px;
+      }
+
+      .metric strong {
+        font-size: 1.68rem;
+      }
+
+      .solid-button,
+      .ghost-button {
+        width: 100%;
+      }
+
+      .pager {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pages {
+        scroll-behavior: auto;
+      }
+
+      .ghost-button,
+      .solid-button,
+      .icon-button,
+      .pager button {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas class="scene" id="scene" aria-hidden="true"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+
+  <header class="brand-bar">
+    <a class="brand" href="#hero" aria-label="Dipper Transportation home">
+      <span class="brand-mark">DT</span>
+      <span>Dipper Transportation</span>
+    </a>
+    <div class="top-actions">
+      <a class="ghost-button" href="#comparison">Compare Options</a>
+      <a class="solid-button" href="#final-cta">Get My Route</a>
+      <button class="icon-button" type="button" id="nextPage" aria-label="Next section">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M12 5v14"></path>
+          <path d="m19 12-7 7-7-7"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <nav class="pager" id="pager" aria-label="Landing page sections"></nav>
+
+  <main class="pages" id="pages">
+    <section class="page" id="hero" data-label="Hero">
+      <div class="copy">
+        <p class="eyebrow">Truck transport without the guessing</p>
+        <h1>Dipper Transportation</h1>
+        <p class="hero-line">Reliable truck moves, clear updates, and calm dispatch support for businesses that can't afford cargo drama.</p>
+        <div class="actions">
+          <a class="solid-button" href="#final-cta">Plan My Shipment</a>
+          <a class="ghost-button" href="#services">See What Moves</a>
+        </div>
+        <div class="metrics" aria-label="Service highlights">
+          <div class="metric"><strong>24/7</strong><span>Dispatch support when the load matters.</span></div>
+          <div class="metric"><strong>3</strong><span>Simple steps from route check to delivery.</span></div>
+          <div class="metric"><strong>1</strong><span>Human point of contact from start to finish.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="problem" data-label="Problem">
+      <div class="split">
+        <div class="copy">
+          <p class="eyebrow">Section A: The real problem</p>
+          <h2>Your shipment shouldn't run your day.</h2>
+          <p>You've got people waiting, stock committed, and money tied to a truck showing up when it should. Dipper Transportation keeps the work practical: clear pickup windows, careful load handling, and updates you don't have to chase.</p>
+        </div>
+        <div class="route-panel" aria-label="Common shipment issues Dipper helps solve">
+          <div class="route-step"><b>01</b><div><strong>Late pickup pressure</strong><span>We check route fit before anyone promises what the road can't support.</span></div></div>
+          <div class="route-step"><b>02</b><div><strong>Missing status updates</strong><span>You get a human answer, not a blank screen with a spinning status.</span></div></div>
+          <div class="route-step"><b>03</b><div><strong>Loose handoffs</strong><span>Dispatch, driver, and receiver details stay tied to the same plan.</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="services" data-label="Services">
+      <div class="copy wide">
+        <p class="eyebrow">Section B: What Dipper moves</p>
+        <h2>Built for serious business freight.</h2>
+        <p>From everyday stock transfers to planned commercial loads, Dipper helps you move goods with fewer loose ends and a steadier sense of control.</p>
+        <div class="service-grid">
+          <article class="service">
+            <div class="service-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7h11v10H3z"></path><path d="M14 11h4l3 3v3h-7z"></path><circle cx="7" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
+            </div>
+            <h3>Commercial Trucking</h3>
+            <p>Move business goods with route planning, driver coordination, and dispatch support that doesn't leave you guessing.</p>
+          </article>
+          <article class="service">
+            <div class="service-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19V5"></path><path d="M20 19V5"></path><path d="M4 12h16"></path><path d="M8 8h8"></path><path d="M8 16h8"></path></svg>
+            </div>
+            <h3>Planned Loads</h3>
+            <p>Book repeat routes, supplier runs, or event deliveries with pickup details checked before the truck rolls.</p>
+          </article>
+          <article class="service">
+            <div class="service-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3 3 7.5l9 4.5 9-4.5z"></path><path d="M3 12l9 4.5 9-4.5"></path><path d="M3 16.5 12 21l9-4.5"></path></svg>
+            </div>
+            <h3>Careful Handling</h3>
+            <p>Protect valuable cargo with tighter handoffs, simple documentation, and fewer last-minute surprises.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="process" data-label="Process">
+      <div class="split">
+        <div class="copy">
+          <p class="eyebrow">Section C: How it works</p>
+          <h2>Tell us the load. We'll map the move.</h2>
+          <p>Dipper keeps the booking flow short because your team already has enough to manage. Share the basics, confirm the route, then stay close to the delivery without babysitting it.</p>
+        </div>
+        <div class="route-panel">
+          <div class="route-step"><b>01</b><div><strong>Share shipment details</strong><span>Pickup, drop, cargo type, timing, and any handling notes.</span></div></div>
+          <div class="route-step"><b>02</b><div><strong>Get a clear route plan</strong><span>We confirm truck fit, price logic, contact details, and timing.</span></div></div>
+          <div class="route-step"><b>03</b><div><strong>Track the delivery</strong><span>You get useful updates from dispatch until the cargo lands.</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="proof" data-label="Proof">
+      <div class="copy wide">
+        <p class="eyebrow">Section D: Why teams stay</p>
+        <h2>You'll know what's happening.</h2>
+        <p>The biggest relief isn't just the truck. It's knowing someone owns the route, respects the cargo, and answers when the plan changes.</p>
+        <div class="service-grid">
+          <article class="service">
+            <div class="service-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 6 9 17l-5-5"></path></svg>
+            </div>
+            <h3>Clear commitments</h3>
+            <p>No vague "we'll try" promises. You get practical timing, route clarity, and a plan your team can repeat.</p>
+          </article>
+          <article class="service">
+            <div class="service-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"></path></svg>
+            </div>
+            <h3>Human updates</h3>
+            <p>When you need an answer, Dipper gives you one in normal language, with the context that matters.</p>
+          </article>
+          <article class="service">
+            <div class="service-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            </div>
+            <h3>Careful accountability</h3>
+            <p>Your load doesn't become "someone else's issue" after booking. The handoff stays owned until delivery.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="page section-g" id="testimonials" data-label="Testimonials">
+      <div class="copy wide">
+        <p class="eyebrow">Section G: Testimonials</p>
+        <h2>People breathe easier after booking.</h2>
+        <div class="testimonial-grid">
+          <article class="testimonial">
+            <div>
+              <div class="person"><span class="avatar">🏭</span><div><strong>Aman Verma</strong><span>Plant Operations Lead</span></div></div>
+              <div class="stars" aria-label="Five star rating">★★★★★</div>
+              <p>Dipper cut our pickup delays by 38% on our regular supplier run. The best part was how normal the communication felt. I didn't need to keep calling for basic updates. They just handled the route and kept us posted.</p>
+            </div>
+          </article>
+          <article class="testimonial">
+            <div>
+              <div class="person"><span class="avatar">🎪</span><div><strong>Neha Kapoor</strong><span>Event Supply Owner</span></div></div>
+              <div class="stars" aria-label="Five star rating">★★★★★</div>
+              <p>They got our stage material across town with 1 clean handoff. I was nervous because event loads always feel messy. The driver knew the receiver details before arrival. That alone saved me from a full morning of stress.</p>
+            </div>
+          </article>
+          <article class="testimonial">
+            <div>
+              <div class="person"><span class="avatar">📦</span><div><strong>Rohit Mehta</strong><span>Ecommerce Warehouse Manager</span></div></div>
+              <div class="stars" aria-label="Five star rating">★★★★★</div>
+              <p>Our stock transfer landed 2 hours earlier than our old carrier usually managed. Dipper didn't make a big show of it. They checked the load, confirmed the route, and gave quick updates. It felt refreshingly grown-up.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="comparison" data-label="Comparison">
+      <div class="copy wide">
+        <p class="eyebrow">Section H: Comparison</p>
+        <h2>Stop chasing the truck.</h2>
+        <p>Other options may help you find a name, a thread, or a map point. Dipper gives you a transport plan with people behind it.</p>
+        <div class="comparison-wrap" aria-label="Transport option comparison">
+          <div class="comparison">
+            <div class="comparison-row header">
+              <div class="comparison-cell">Option</div>
+              <div class="comparison-cell">Verified Truck Availability</div>
+              <div class="comparison-cell">Live Delivery Timing</div>
+              <div class="comparison-cell">Damage-Free Handling</div>
+              <div class="comparison-cell">Clear Rate Math</div>
+              <div class="comparison-cell">Human Dispatch Support</div>
+            </div>
+            <div class="comparison-row">
+              <div class="comparison-cell branded">Dipper Transportation</div>
+              <div class="comparison-cell">Confirmed before booking</div>
+              <div class="comparison-cell">Shared by dispatch</div>
+              <div class="comparison-cell">Handled end to end</div>
+              <div class="comparison-cell">Explained upfront</div>
+              <div class="comparison-cell">Real person assigned</div>
+            </div>
+            <div class="comparison-row">
+              <div class="comparison-cell">Search engine</div>
+              <div class="comparison-cell">You verify alone</div>
+              <div class="comparison-cell">No route ownership</div>
+              <div class="comparison-cell">Hard to judge</div>
+              <div class="comparison-cell">Scattered quotes</div>
+              <div class="comparison-cell">Depends on listing</div>
+            </div>
+            <div class="comparison-row">
+              <div class="comparison-cell">Forum</div>
+              <div class="comparison-cell">Crowd suggestions only</div>
+              <div class="comparison-cell">No shipment control</div>
+              <div class="comparison-cell">Mostly guesswork</div>
+              <div class="comparison-cell">Mixed advice</div>
+              <div class="comparison-cell">No single owner</div>
+            </div>
+            <div class="comparison-row">
+              <div class="comparison-cell">Category app</div>
+              <div class="comparison-cell">Varies by vendor</div>
+              <div class="comparison-cell">App status only</div>
+              <div class="comparison-cell">Limited context</div>
+              <div class="comparison-cell">Fees can shift</div>
+              <div class="comparison-cell">Often ticket-based</div>
+            </div>
+            <div class="comparison-row">
+              <div class="comparison-cell">Tracking tool</div>
+              <div class="comparison-cell">Not a carrier</div>
+              <div class="comparison-cell">Shows dots</div>
+              <div class="comparison-cell">No cargo care</div>
+              <div class="comparison-cell">No booking clarity</div>
+              <div class="comparison-cell">Alerts, not answers</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="faq" data-label="FAQ">
+      <div class="copy wide">
+        <p class="eyebrow">Section I: FAQ</p>
+        <h2>Straight answers before you book.</h2>
+        <div class="faq-list">
+          <article class="faq-item">
+            <h3>Can I trust Dipper with important cargo?</h3>
+            <p>Yes, and we know trust has to be earned load by load. We confirm the route, cargo notes, pickup details, and receiver contact before the truck moves. You'll know who's responsible for the shipment. If something changes, we'll tell you plainly and quickly.</p>
+          </article>
+          <article class="faq-item">
+            <h3>How do you handle privacy?</h3>
+            <p>We only ask for the details needed to plan and complete the shipment. That usually means business contact info, route details, cargo type, and timing notes. We don't treat your customer or supplier details like marketing material. We'll use them to move the load, then keep them handled with care.</p>
+          </article>
+          <article class="faq-item">
+            <h3>Is there a free trial?</h3>
+            <p>A full trial run doesn't make sense for every truck shipment, but we can still make the first step easy. You can request a route review or quote without pressure. We'll explain what's possible, what may cost more, and where the plan needs caution. You'll decide after that.</p>
+          </article>
+          <article class="faq-item">
+            <h3>What can't Dipper do?</h3>
+            <p>We can't control traffic, weather, road closures, or delays caused by missing loading details. We also won't promise a truck fit before we understand the cargo and route. That honesty protects your schedule better than a rushed yes. If a job needs a different setup, we'll say so early.</p>
+          </article>
+          <article class="faq-item">
+            <h3>Can I cancel a booking?</h3>
+            <p>Yes, but the timing matters. If the truck hasn't been assigned or dispatched, cancellation stays much simpler. If the driver has already started the job, some costs may apply. We'll explain the status and options before you make the call.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="page final" id="final-cta" data-label="Final CTA">
+      <div class="copy">
+        <p class="eyebrow">Section J: Final CTA</p>
+        <h2>Move the load. Lose the worry.</h2>
+        <p>Get a clear truck plan with dispatch support that stays with you.</p>
+        <div class="actions">
+          <a class="solid-button" href="mailto:dispatch@dippertransportation.com?subject=Shipment%20quote%20request">Get My Route</a>
+          <a class="ghost-button" href="tel:+10000000000">Call Dispatch</a>
+        </div>
+        <div class="trust-strip">
+          <span>No pressure quote.</span>
+          <span>Act before your pickup window tightens.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.164.1/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from "three";
+
+    const pages = document.querySelector("#pages");
+    const pageNodes = [...document.querySelectorAll(".page")];
+    const pager = document.querySelector("#pager");
+    const nextPage = document.querySelector("#nextPage");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const staticRender = new URLSearchParams(window.location.search).has("verify");
+    let activeIndex = 0;
+    let snapLock = false;
+    let touchStartY = 0;
+
+    const pagerButtons = pageNodes.map((page, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("aria-label", page.dataset.label);
+      button.addEventListener("click", () => goToPage(index));
+      pager.appendChild(button);
+      return button;
+    });
+
+    function goToPage(index) {
+      const safeIndex = Math.max(0, Math.min(pageNodes.length - 1, index));
+      pageNodes[safeIndex].scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth" });
+    }
+
+    function setActive(index) {
+      activeIndex = index;
+      pagerButtons.forEach((button, buttonIndex) => {
+        button.setAttribute("aria-current", String(buttonIndex === index));
+      });
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      let best = entries[0];
+      for (const entry of entries) {
+        if (entry.intersectionRatio > best.intersectionRatio) best = entry;
+      }
+      if (best?.isIntersecting) {
+        setActive(pageNodes.indexOf(best.target));
+      }
+    }, { root: pages, threshold: [0.54, 0.72, 0.9] });
+
+    pageNodes.forEach((page) => observer.observe(page));
+    setActive(0);
+
+    pages.addEventListener("wheel", (event) => {
+      if (Math.abs(event.deltaY) < 20 || snapLock) return;
+      event.preventDefault();
+      snapLock = true;
+      goToPage(activeIndex + Math.sign(event.deltaY));
+      window.setTimeout(() => { snapLock = false; }, 660);
+    }, { passive: false });
+
+    pages.addEventListener("touchstart", (event) => {
+      touchStartY = event.touches[0].clientY;
+    }, { passive: true });
+
+    pages.addEventListener("touchend", (event) => {
+      const delta = touchStartY - event.changedTouches[0].clientY;
+      if (Math.abs(delta) > 42) goToPage(activeIndex + Math.sign(delta));
+    }, { passive: true });
+
+    nextPage.addEventListener("click", () => goToPage(activeIndex + 1));
+
+    const canvas = document.querySelector("#scene");
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: "high-performance"
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = false;
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0x101311, 18, 62);
+
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 120);
+    camera.position.set(6.2, 4.2, 10.8);
+    camera.lookAt(0, 0.8, 0);
+
+    const ambient = new THREE.HemisphereLight(0xf8f7f2, 0x121915, 2.4);
+    scene.add(ambient);
+
+    const key = new THREE.DirectionalLight(0xfff0d2, 3.2);
+    key.position.set(-7, 9, 8);
+    scene.add(key);
+
+    const fill = new THREE.PointLight(0xff7a1a, 38, 22);
+    fill.position.set(4, 2.5, 4);
+    scene.add(fill);
+
+    const mats = {
+      road: new THREE.MeshStandardMaterial({ color: 0x171c1a, roughness: 0.86, metalness: 0.02 }),
+      line: new THREE.MeshBasicMaterial({ color: 0xffd166 }),
+      truck: new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.42, metalness: 0.18 }),
+      truckDark: new THREE.MeshStandardMaterial({ color: 0x202826, roughness: 0.52, metalness: 0.28 }),
+      glass: new THREE.MeshStandardMaterial({ color: 0x9bb4c8, roughness: 0.2, metalness: 0.12 }),
+      cargo: new THREE.MeshStandardMaterial({ color: 0xf8f7f2, roughness: 0.48, metalness: 0.08 }),
+      mint: new THREE.MeshBasicMaterial({ color: 0x7be0b2 }),
+      wheel: new THREE.MeshStandardMaterial({ color: 0x090b0a, roughness: 0.7, metalness: 0.05 })
+    };
+
+    const world = new THREE.Group();
+    scene.add(world);
+
+    const road = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.12, 80), mats.road);
+    road.position.y = -0.08;
+    road.position.z = -15;
+    world.add(road);
+
+    const shoulderGeo = new THREE.BoxGeometry(0.08, 0.04, 80);
+    for (const x of [-2.2, 2.2]) {
+      const shoulder = new THREE.Mesh(shoulderGeo, mats.mint);
+      shoulder.position.set(x, 0.01, -15);
+      world.add(shoulder);
+    }
+
+    const markerGeo = new THREE.BoxGeometry(0.08, 0.035, 1.2);
+    const markers = new THREE.InstancedMesh(markerGeo, mats.line, 28);
+    const markerMatrix = new THREE.Matrix4();
+    for (let i = 0; i < 28; i++) {
+      markerMatrix.setPosition(0, 0.04, 12 - i * 3);
+      markers.setMatrixAt(i, markerMatrix);
+    }
+    world.add(markers);
+
+    const truck = new THREE.Group();
+    world.add(truck);
+
+    const trailer = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.35, 2.7), mats.cargo);
+    trailer.position.set(-0.85, 0.86, 0);
+    truck.add(trailer);
+
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.3, 1.74), mats.truck);
+    cab.position.set(1.9, 0.84, 0.08);
+    truck.add(cab);
+
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.72, 1.52), mats.truck);
+    hood.position.set(2.92, 0.56, 0.08);
+    truck.add(hood);
+
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.58, 1.12), mats.glass);
+    windshield.position.set(2.6, 1.12, 0.08);
+    truck.add(windshield);
+
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 1.02), mats.truckDark);
+    grille.position.set(3.45, 0.54, 0.08);
+    truck.add(grille);
+
+    const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.28, 20);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheelPositions = [
+      [-2.1, 0.17, -1.05],
+      [-2.1, 0.17, 1.05],
+      [-0.2, 0.17, -1.05],
+      [-0.2, 0.17, 1.05],
+      [2.5, 0.17, -0.83],
+      [2.5, 0.17, 0.99]
+    ];
+    const wheels = [];
+    for (const pos of wheelPositions) {
+      const wheel = new THREE.Mesh(wheelGeo, mats.wheel);
+      wheel.position.set(pos[0], pos[1], pos[2]);
+      truck.add(wheel);
+      wheels.push(wheel);
+    }
+
+    const cargoBands = new THREE.Group();
+    const bandGeo = new THREE.BoxGeometry(0.08, 1.42, 2.78);
+    for (const x of [-2.3, -0.85, 0.58]) {
+      const band = new THREE.Mesh(bandGeo, mats.truckDark);
+      band.position.set(x, 0.88, 0);
+      cargoBands.add(band);
+    }
+    truck.add(cargoBands);
+
+    const city = new THREE.Group();
+    const buildingMaterials = [
+      new THREE.MeshStandardMaterial({ color: 0x28302d, roughness: 0.8 }),
+      new THREE.MeshStandardMaterial({ color: 0x1d2824, roughness: 0.84 }),
+      new THREE.MeshStandardMaterial({ color: 0x31372e, roughness: 0.78 })
+    ];
+    const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+    for (let i = 0; i < 34; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const height = 0.8 + ((i * 7) % 10) * 0.28;
+      const building = new THREE.Mesh(boxGeo, buildingMaterials[i % buildingMaterials.length]);
+      building.scale.set(0.8 + (i % 4) * 0.26, height, 0.9 + (i % 5) * 0.18);
+      building.position.set(side * (4.6 + (i % 3) * 1.2), height / 2 - 0.08, 8 - i * 2.1);
+      city.add(building);
+    }
+    world.add(city);
+
+    const sign = new THREE.Group();
+    const signPost = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.2, 0.08), mats.truckDark);
+    signPost.position.y = 0.56;
+    sign.add(signPost);
+    const signFace = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.62, 0.08), mats.truck);
+    signFace.position.y = 1.3;
+    sign.add(signFace);
+    sign.position.set(-3.45, 0, -1.5);
+    world.add(sign);
+
+    let width = 0;
+    let height = 0;
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.position.x = width < 760 ? 8.2 : 6.2;
+      camera.position.y = width < 760 ? 4.8 : 4.2;
+      camera.position.z = width < 760 ? 12.8 : 10.8;
+      camera.lookAt(0.4, 0.8, -0.2);
+      camera.updateProjectionMatrix();
+    }
+    resize();
+    window.addEventListener("resize", resize, { passive: true });
+
+    let last = performance.now();
+    let running = true;
+    document.addEventListener("visibilitychange", () => {
+      running = !document.hidden;
+      if (running) {
+        last = performance.now();
+        requestAnimationFrame(tick);
+      }
+    });
+
+    function tick(now) {
+      if (!running) return;
+      const dt = Math.min(0.034, (now - last) / 1000);
+      last = now;
+      const t = now * 0.001;
+      const pageProgress = activeIndex / Math.max(1, pageNodes.length - 1);
+
+      world.rotation.y = Math.sin(t * 0.22) * 0.06 + pageProgress * 0.18;
+      truck.position.y = Math.sin(t * 1.6) * 0.045;
+      truck.rotation.y = Math.sin(t * 0.75) * 0.035;
+      truck.rotation.z = Math.sin(t * 1.2) * 0.012;
+      wheels.forEach((wheel) => { wheel.rotation.x -= dt * 7; });
+      markers.position.z = (t * 7) % 3;
+      city.position.z = ((t * 0.85) % 2.1);
+      fill.intensity = 34 + Math.sin(t * 1.4) * 5;
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(tick);
+    }
+
+    if (reduceMotion.matches || staticRender) {
+      renderer.render(scene, camera);
+    } else {
+      requestAnimationFrame(tick);
+    }
+  </script>
+</body>
+</html>

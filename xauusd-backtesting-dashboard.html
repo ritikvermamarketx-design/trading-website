@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XAUUSD Intraday Backtesting Dashboard</title>
+  <script>
+    window.tailwind = {
+      config: {
+        darkMode: "class",
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "ui-sans-serif", "system-ui", "Segoe UI", "Arial", "sans-serif"]
+            },
+            colors: {
+              ink: "#08090c",
+              panel: "#101116",
+              panel2: "#151720",
+              line: "#2a2d38",
+              muted: "#8d94a7",
+              gold: "#f6c961",
+              aqua: "#74e4d2"
+            },
+            boxShadow: {
+              glow: "0 0 0 1px rgba(255,255,255,.06), 0 24px 80px rgba(0,0,0,.45)"
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 24% 0%, rgba(246, 201, 97, .10), transparent 28rem),
+        radial-gradient(circle at 88% 12%, rgba(116, 228, 210, .07), transparent 24rem),
+        #08090c;
+      color: #eef1f7;
+    }
+
+    input,
+    select,
+    textarea {
+      background: rgba(12, 13, 18, .92);
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      opacity: .62;
+    }
+
+    .glass {
+      background: linear-gradient(180deg, rgba(22, 24, 32, .88), rgba(13, 14, 19, .88));
+      border: 1px solid rgba(255,255,255,.08);
+      box-shadow: 0 18px 70px rgba(0,0,0,.34);
+      backdrop-filter: blur(18px);
+    }
+
+    .metric-card {
+      transition: transform .22s ease, border-color .22s ease, background .22s ease;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,.16);
+      background: rgba(24, 26, 35, .86);
+    }
+
+    .field-label {
+      color: #a6adbd;
+      font-size: .75rem;
+      font-weight: 600;
+      letter-spacing: .02em;
+    }
+
+    .field {
+      width: 100%;
+      border-radius: .5rem;
+      border: 1px solid rgba(255,255,255,.08);
+      color: #f5f7fb;
+      outline: none;
+      transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+
+    .field:focus {
+      border-color: rgba(246,201,97,.72);
+      box-shadow: 0 0 0 3px rgba(246,201,97,.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
+      border-radius: .55rem;
+      min-height: 2.5rem;
+      padding: .6rem .85rem;
+      font-size: .875rem;
+      font-weight: 650;
+      transition: transform .18s ease, background .18s ease, border-color .18s ease, opacity .18s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: #f6c961;
+      color: #161107;
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.09);
+      color: #eef1f7;
+    }
+
+    .btn-danger {
+      background: rgba(255, 92, 92, .12);
+      border: 1px solid rgba(255, 92, 92, .22);
+      color: #ffd6d6;
+    }
+
+    .status-dot {
+      width: .5rem;
+      height: .5rem;
+      border-radius: 999px;
+      box-shadow: 0 0 0 4px rgba(116, 228, 210, .08);
+      background: #74e4d2;
+    }
+
+    .table-wrap {
+      scrollbar-color: rgba(255,255,255,.22) transparent;
+    }
+
+    .table-wrap::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+
+    .table-wrap::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,.18);
+      border-radius: 999px;
+    }
+
+    .pulse-in {
+      animation: pulseIn .35s ease;
+    }
+
+    @keyframes pulseIn {
+      from {
+        transform: translateY(5px);
+        opacity: .72;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans">
+  <main class="mx-auto flex w-full max-w-[1500px] flex-col gap-5 px-4 py-5 sm:px-6 lg:px-8">
+    <header class="flex flex-col gap-4 rounded-lg border border-white/10 bg-white/[.035] px-4 py-4 shadow-glow sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+      <div class="min-w-0">
+        <div class="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[.22em] text-muted">
+          <span class="status-dot"></span>
+          XAUUSD Intraday Lab
+          <span class="rounded-full border border-white/10 px-2 py-1 normal-case tracking-normal text-white/70">1 trade/day simulation</span>
+        </div>
+        <h1 class="text-2xl font-semibold tracking-normal text-white sm:text-3xl">Gold Strategy Backtesting Dashboard</h1>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-muted">
+          Validate manual or pasted trade logs with fixed-lot XAUUSD math, daily trade throttling, net P/L, drawdown, and R-multiple consistency.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-2 sm:flex">
+        <button class="btn btn-secondary" id="loadSampleBtn" data-testid="load-sample">
+          <i data-lucide="sparkles" class="h-4 w-4"></i>
+          Load Demo
+        </button>
+        <button class="btn btn-secondary" id="runBacktestBtn" data-testid="run-backtest">
+          <i data-lucide="activity" class="h-4 w-4"></i>
+          Run Backtest
+        </button>
+        <button class="btn btn-danger" id="clearBtn" data-testid="clear-all">
+          <i data-lucide="trash-2" class="h-4 w-4"></i>
+          Clear
+        </button>
+      </div>
+    </header>
+
+    <section class="grid grid-cols-1 gap-5 xl:grid-cols-[420px_minmax(0,1fr)]">
+      <aside class="flex flex-col gap-5">
+        <section class="glass rounded-lg p-4 sm:p-5" aria-labelledby="strategyTitle">
+          <div class="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[.2em] text-muted">Strategy Input</p>
+              <h2 id="strategyTitle" class="mt-1 text-lg font-semibold text-white">Model Settings</h2>
+            </div>
+            <div class="rounded-md border border-white/10 bg-black/20 px-3 py-2 text-right">
+              <p class="text-[11px] uppercase tracking-[.16em] text-muted">Symbol</p>
+              <p class="font-semibold text-gold">XAUUSD</p>
+            </div>
+          </div>
+
+          <form id="settingsForm" class="grid grid-cols-2 gap-3">
+            <label class="col-span-2">
+              <span class="field-label">Strategy Name</span>
+              <input class="field mt-1 px-3 py-2.5" id="strategyName" data-testid="strategy-name" value="XAUUSD Intraday Model" autocomplete="off">
+            </label>
+            <label>
+              <span class="field-label">Timeframe</span>
+              <select class="field mt-1 px-3 py-2.5" id="timeframe" data-testid="timeframe">
+                <option>M5</option>
+                <option selected>M15</option>
+                <option>M30</option>
+                <option>H1</option>
+              </select>
+            </label>
+            <label>
+              <span class="field-label">Primary Session</span>
+              <select class="field mt-1 px-3 py-2.5" id="primarySession" data-testid="primary-session">
+                <option>Asia</option>
+                <option>London</option>
+                <option selected>New York</option>
+                <option>London / NY Overlap</option>
+              </select>
+            </label>
+            <label>
+              <span class="field-label">Starting Balance ($)</span>
+              <input class="field mt-1 px-3 py-2.5" id="startingBalance" data-testid="starting-balance" type="number" min="1" step="100" value="10000">
+            </label>
+            <label>
+              <span class="field-label">Fixed Lot</span>
+              <input class="field mt-1 px-3 py-2.5" id="fixedLot" data-testid="fixed-lot" type="number" min="0.01" step="0.01" value="0.01">
+            </label>
+            <label>
+              <span class="field-label">Contract Size (oz/lot)</span>
+              <input class="field mt-1 px-3 py-2.5" id="contractSize" data-testid="contract-size" type="number" min="1" step="1" value="100">
+            </label>
+            <label>
+              <span class="field-label">Max Risk / Trade (%)</span>
+              <input class="field mt-1 px-3 py-2.5" id="maxRiskPct" data-testid="max-risk-pct" type="number" min="0.1" step="0.1" value="1">
+            </label>
+            <label class="col-span-2 flex items-start gap-3 rounded-lg border border-white/10 bg-black/20 p-3">
+              <input id="dailyLimitToggle" data-testid="daily-limit-toggle" type="checkbox" checked class="mt-1 h-4 w-4 accent-[#f6c961]">
+              <span>
+                <span class="block text-sm font-semibold text-white">Enforce strict 1 trade per day</span>
+                <span class="mt-1 block text-xs leading-5 text-muted">Backtest metrics include only the first valid trade for each date. Later same-day trades are shown as blocked.</span>
+              </span>
+            </label>
+          </form>
+        </section>
+
+        <section class="glass rounded-lg p-4 sm:p-5" aria-labelledby="tradeFormTitle">
+          <div class="mb-4">
+            <p class="text-xs font-semibold uppercase tracking-[.2em] text-muted">Manual Entry</p>
+            <h2 id="tradeFormTitle" class="mt-1 text-lg font-semibold text-white">Add Trade</h2>
+          </div>
+
+          <form id="tradeForm" class="grid grid-cols-2 gap-3">
+            <label>
+              <span class="field-label">Date</span>
+              <input class="field mt-1 px-3 py-2.5" id="tradeDate" data-testid="trade-date" type="date" required>
+            </label>
+            <label>
+              <span class="field-label">Time</span>
+              <input class="field mt-1 px-3 py-2.5" id="tradeTime" data-testid="trade-time" type="time" value="09:30">
+            </label>
+            <label>
+              <span class="field-label">Side</span>
+              <select class="field mt-1 px-3 py-2.5" id="tradeSide" data-testid="trade-side">
+                <option value="buy">Buy</option>
+                <option value="sell">Sell</option>
+              </select>
+            </label>
+            <label>
+              <span class="field-label">Lot Size (Locked)</span>
+              <input class="field mt-1 px-3 py-2.5 text-white/70" id="tradeLot" data-testid="trade-lot" type="number" min="0.01" step="0.01" value="0.01" readonly title="Locked to the fixed lot setting.">
+            </label>
+            <label>
+              <span class="field-label">Entry</span>
+              <input class="field mt-1 px-3 py-2.5" id="entryPrice" data-testid="entry-price" type="number" min="0" step="0.01" placeholder="2320.50">
+            </label>
+            <label>
+              <span class="field-label">Stop Loss</span>
+              <input class="field mt-1 px-3 py-2.5" id="stopPrice" data-testid="stop-price" type="number" min="0" step="0.01" placeholder="2316.50">
+            </label>
+            <label>
+              <span class="field-label">Exit Price</span>
+              <input class="field mt-1 px-3 py-2.5" id="exitPrice" data-testid="exit-price" type="number" min="0" step="0.01" placeholder="2328.50">
+            </label>
+            <label>
+              <span class="field-label">Commission ($)</span>
+              <input class="field mt-1 px-3 py-2.5" id="commission" data-testid="commission" type="number" min="0" step="0.01" value="0">
+            </label>
+            <label class="col-span-2">
+              <span class="field-label">Setup Tag</span>
+              <input class="field mt-1 px-3 py-2.5" id="setupTag" data-testid="setup-tag" placeholder="NY sweep + reclaim" autocomplete="off">
+            </label>
+            <label class="col-span-2">
+              <span class="field-label">Notes</span>
+              <textarea class="field mt-1 min-h-20 px-3 py-2.5" id="tradeNotes" data-testid="trade-notes" placeholder="Optional context"></textarea>
+            </label>
+            <button class="btn btn-primary col-span-2" id="addTradeBtn" data-testid="add-trade" type="submit">
+              <i data-lucide="plus" class="h-4 w-4"></i>
+              Add Trade
+            </button>
+          </form>
+          <p id="formMessage" data-testid="form-message" class="mt-3 min-h-5 text-sm text-muted"></p>
+        </section>
+
+        <section class="glass rounded-lg p-4 sm:p-5" aria-labelledby="csvTitle">
+          <div class="mb-4">
+            <p class="text-xs font-semibold uppercase tracking-[.2em] text-muted">Bulk Input</p>
+            <h2 id="csvTitle" class="mt-1 text-lg font-semibold text-white">Paste CSV</h2>
+          </div>
+          <textarea id="csvInput" data-testid="csv-input" class="field min-h-36 px-3 py-2.5 text-sm" spellcheck="false" placeholder="date,time,side,entry,stop,exit,lot,commission,setup&#10;2026-04-21,09:40,buy,2365.20,2361.20,2371.20,0.01,0.07,NY continuation"></textarea>
+          <button class="btn btn-secondary mt-3 w-full" id="importCsvBtn" data-testid="import-csv">
+            <i data-lucide="upload" class="h-4 w-4"></i>
+            Import CSV
+          </button>
+          <p class="mt-3 text-xs leading-5 text-muted">Required columns: date, side, entry, stop, exit. Time, lot, commission, and setup are optional.</p>
+        </section>
+      </aside>
+
+      <section class="flex min-w-0 flex-col gap-5">
+        <section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <article class="metric-card rounded-lg border border-white/10 bg-white/[.045] p-4" data-testid="net-pl-card">
+            <p class="text-xs font-semibold uppercase tracking-[.18em] text-muted">Net P/L</p>
+            <p id="netPl" class="mt-2 text-2xl font-semibold text-white">$0.00</p>
+            <p id="netPlSub" class="mt-1 text-xs text-muted">After costs</p>
+          </article>
+          <article class="metric-card rounded-lg border border-white/10 bg-white/[.045] p-4" data-testid="win-rate-card">
+            <p class="text-xs font-semibold uppercase tracking-[.18em] text-muted">Win Rate</p>
+            <p id="winRate" class="mt-2 text-2xl font-semibold text-white">0.0%</p>
+            <p id="winRateSub" class="mt-1 text-xs text-muted">0 wins / 0 trades</p>
+          </article>
+          <article class="metric-card rounded-lg border border-white/10 bg-white/[.045] p-4" data-testid="drawdown-card">
+            <p class="text-xs font-semibold uppercase tracking-[.18em] text-muted">Max Drawdown</p>
+            <p id="maxDrawdown" class="mt-2 text-2xl font-semibold text-white">$0.00</p>
+            <p id="maxDrawdownSub" class="mt-1 text-xs text-muted">0.00% from peak</p>
+          </article>
+          <article class="metric-card rounded-lg border border-white/10 bg-white/[.045] p-4" data-testid="risk-card">
+            <p class="text-xs font-semibold uppercase tracking-[.18em] text-muted">Consistency</p>
+            <p id="consistency" class="mt-2 text-2xl font-semibold text-white">0 / 0</p>
+            <p id="consistencySub" class="mt-1 text-xs text-muted">Accepted trades</p>
+          </article>
+        </section>
+
+        <section class="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(0,1.25fr)_360px]">
+          <article class="glass rounded-lg p-4 sm:p-5">
+            <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-[.2em] text-muted">Equity Curve</p>
+                <h2 class="mt-1 text-lg font-semibold text-white">Balance Path</h2>
+              </div>
+              <div id="strategyBadge" data-testid="strategy-badge" class="rounded-md border border-white/10 bg-black/20 px-3 py-2 text-sm text-muted">
+                XAUUSD Intraday Model · M15 · New York
+              </div>
+            </div>
+            <div class="relative h-[310px] overflow-hidden rounded-lg border border-white/10 bg-[#090a0e]">
+              <canvas id="equityCanvas" data-testid="equity-canvas" class="h-full w-full"></canvas>
+            </div>
+          </article>
+
+          <article class="glass rounded-lg p-4 sm:p-5">
+            <p class="text-xs font-semibold uppercase tracking-[.2em] text-muted">Risk Diagnostics</p>
+            <h2 class="mt-1 text-lg font-semibold text-white">Execution Quality</h2>
+            <dl class="mt-4 grid gap-3 text-sm">
+              <div class="flex items-center justify-between rounded-md border border-white/10 bg-black/20 p-3">
+                <dt class="text-muted">Profit Factor</dt>
+                <dd id="profitFactor" data-testid="profit-factor" class="font-semibold text-white">0.00</dd>
+              </div>
+              <div class="flex items-center justify-between rounded-md border border-white/10 bg-black/20 p-3">
+                <dt class="text-muted">Avg R</dt>
+                <dd id="avgR" data-testid="avg-r" class="font-semibold text-white">0.00R</dd>
+              </div>
+              <div class="flex items-center justify-between rounded-md border border-white/10 bg-black/20 p-3">
+                <dt class="text-muted">Expectancy</dt>
+                <dd id="expectancy" data-testid="expectancy" class="font-semibold text-white">$0.00</dd>
+              </div>
+              <div class="flex items-center justify-between rounded-md border border-white/10 bg-black/20 p-3">
+                <dt class="text-muted">Daily Blocks</dt>
+                <dd id="dailyBlocks" data-testid="daily-blocks" class="font-semibold text-white">0</dd>
+              </div>
+              <div class="flex items-center justify-between rounded-md border border-white/10 bg-black/20 p-3">
+                <dt class="text-muted">Risk Warnings</dt>
+                <dd id="riskWarnings" data-testid="risk-warnings" class="font-semibold text-white">0</dd>
+              </div>
+            </dl>
+            <div id="dailyBars" data-testid="daily-bars" class="mt-5 grid min-h-20 grid-cols-8 items-end gap-2"></div>
+          </article>
+        </section>
+
+        <section class="glass min-w-0 rounded-lg p-4 sm:p-5">
+          <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[.2em] text-muted">Trade Log</p>
+              <h2 class="mt-1 text-lg font-semibold text-white">Backtest Trades</h2>
+            </div>
+            <div id="tradeCount" data-testid="trade-count" class="text-sm text-muted">No trades added</div>
+          </div>
+          <div class="table-wrap overflow-auto rounded-lg border border-white/10">
+            <table class="min-w-[1050px] w-full text-left text-sm">
+              <thead class="bg-white/[.055] text-xs uppercase tracking-[.16em] text-muted">
+                <tr>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3">Date</th>
+                  <th class="px-4 py-3">Side</th>
+                  <th class="px-4 py-3">Lot</th>
+                  <th class="px-4 py-3">Entry</th>
+                  <th class="px-4 py-3">Stop</th>
+                  <th class="px-4 py-3">Exit</th>
+                  <th class="px-4 py-3">Risk</th>
+                  <th class="px-4 py-3">Net P/L</th>
+                  <th class="px-4 py-3">R</th>
+                  <th class="px-4 py-3">Setup</th>
+                </tr>
+              </thead>
+              <tbody id="tradeTableBody" data-testid="trade-table-body" class="divide-y divide-white/10">
+                <tr>
+                  <td colspan="11" class="px-4 py-8 text-center text-muted">Add a trade or load the demo set to begin.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      trades: [],
+      lastResults: null
+    };
+
+    const els = {};
+    const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+    const numberFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+    function cacheElements() {
+      [
+        "settingsForm", "strategyName", "timeframe", "primarySession", "startingBalance", "fixedLot",
+        "contractSize", "maxRiskPct", "dailyLimitToggle", "tradeForm", "tradeDate", "tradeTime",
+        "tradeSide", "tradeLot", "entryPrice", "stopPrice", "exitPrice", "commission", "setupTag",
+        "tradeNotes", "addTradeBtn", "loadSampleBtn", "runBacktestBtn", "clearBtn", "csvInput",
+        "importCsvBtn", "formMessage", "netPl", "netPlSub", "winRate", "winRateSub", "maxDrawdown",
+        "maxDrawdownSub", "consistency", "consistencySub", "profitFactor", "avgR", "expectancy",
+        "dailyBlocks", "riskWarnings", "dailyBars", "tradeTableBody", "tradeCount", "equityCanvas",
+        "strategyBadge"
+      ].forEach((id) => {
+        els[id] = document.getElementById(id);
+      });
+    }
+
+    function toNumber(value, fallback = 0) {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : fallback;
+    }
+
+    function toDateKey(dateValue) {
+      return String(dateValue || "").trim();
+    }
+
+    function tradeTimestamp(trade) {
+      return `${trade.date}T${trade.time || "00:00"}`;
+    }
+
+    function normalizeSide(value) {
+      const side = String(value || "").trim().toLowerCase();
+      if (["buy", "long", "b"].includes(side)) return "buy";
+      if (["sell", "short", "s"].includes(side)) return "sell";
+      return "";
+    }
+
+    function getSettings() {
+      const fixedLot = Math.max(0.01, toNumber(els.fixedLot.value, 0.01));
+      return {
+        strategyName: els.strategyName.value.trim() || "XAUUSD Intraday Model",
+        timeframe: els.timeframe.value,
+        primarySession: els.primarySession.value,
+        startingBalance: Math.max(1, toNumber(els.startingBalance.value, 10000)),
+        fixedLot,
+        contractSize: Math.max(1, toNumber(els.contractSize.value, 100)),
+        maxRiskPct: Math.max(0.01, toNumber(els.maxRiskPct.value, 1)),
+        enforceDailyLimit: els.dailyLimitToggle.checked
+      };
+    }
+
+    function validateTrade(trade, settings) {
+      const errors = [];
+      if (!trade.date) errors.push("Date is required.");
+      if (!trade.side) errors.push("Side must be buy or sell.");
+      if (!(trade.entry > 0)) errors.push("Entry must be greater than zero.");
+      if (!(trade.stop > 0)) errors.push("Stop loss must be greater than zero.");
+      if (!(trade.exit > 0)) errors.push("Exit must be greater than zero.");
+      if (!(trade.lot >= 0.01)) errors.push("Lot size must be at least 0.01.");
+      if (trade.side === "buy" && trade.stop >= trade.entry) {
+        errors.push("Buy trades require stop loss below entry.");
+      }
+      if (trade.side === "sell" && trade.stop <= trade.entry) {
+        errors.push("Sell trades require stop loss above entry.");
+      }
+
+      const riskDollars = calculateRisk(trade, settings);
+      if (riskDollars <= 0) errors.push("Risk must be positive.");
+
+      return errors;
+    }
+
+    function calculateRisk(trade, settings) {
+      if (!trade.side || !(trade.entry > 0) || !(trade.stop > 0) || !(trade.lot > 0)) return 0;
+      const adverseMove = trade.side === "buy" ? trade.entry - trade.stop : trade.stop - trade.entry;
+      return Math.max(0, adverseMove * settings.contractSize * trade.lot);
+    }
+
+    function calculateTrade(trade, settings) {
+      const direction = trade.side === "buy" ? 1 : -1;
+      const gross = (trade.exit - trade.entry) * direction * settings.contractSize * trade.lot;
+      const net = gross - trade.commission;
+      const risk = calculateRisk(trade, settings);
+      const rMultiple = risk > 0 ? net / risk : 0;
+      const riskPct = settings.startingBalance > 0 ? (risk / settings.startingBalance) * 100 : 0;
+      const riskWarning = riskPct > settings.maxRiskPct;
+      return {
+        gross,
+        net,
+        risk,
+        rMultiple,
+        riskPct,
+        riskWarning,
+        win: net > 0
+      };
+    }
+
+    function backtest() {
+      const settings = getSettings();
+      const sorted = [...state.trades]
+        .map((trade, index) => ({ ...trade, originalIndex: index }))
+        .sort((a, b) => tradeTimestamp(a).localeCompare(tradeTimestamp(b)));
+
+      const seenDates = new Set();
+      const rows = [];
+      const accepted = [];
+      let blocked = 0;
+      let invalid = 0;
+
+      sorted.forEach((trade) => {
+        const normalized = { ...trade, lot: settings.fixedLot };
+        const errors = validateTrade(normalized, settings);
+        const dateKey = toDateKey(normalized.date);
+        let status = "accepted";
+        let reason = "Accepted";
+
+        if (errors.length) {
+          status = "invalid";
+          reason = errors[0];
+          invalid += 1;
+        } else if (settings.enforceDailyLimit && seenDates.has(dateKey)) {
+          status = "blocked";
+          reason = "Daily limit";
+          blocked += 1;
+        }
+
+        const calc = calculateTrade(normalized, settings);
+        const row = { ...normalized, ...calc, status, reason, errors };
+        rows.push(row);
+        if (status === "accepted") {
+          accepted.push(row);
+          seenDates.add(dateKey);
+        }
+      });
+
+      let equity = settings.startingBalance;
+      let peak = settings.startingBalance;
+      let maxDrawdown = 0;
+      let maxDrawdownPct = 0;
+      const equityPoints = [{ label: "Start", equity }];
+      const daily = new Map();
+
+      accepted.forEach((trade) => {
+        equity += trade.net;
+        peak = Math.max(peak, equity);
+        const drawdown = peak - equity;
+        const drawdownPct = peak > 0 ? (drawdown / peak) * 100 : 0;
+        maxDrawdown = Math.max(maxDrawdown, drawdown);
+        maxDrawdownPct = Math.max(maxDrawdownPct, drawdownPct);
+        equityPoints.push({ label: trade.date, equity });
+        daily.set(trade.date, (daily.get(trade.date) || 0) + trade.net);
+      });
+
+      const wins = accepted.filter((trade) => trade.win).length;
+      const losses = accepted.filter((trade) => trade.net < 0).length;
+      const totalNet = accepted.reduce((sum, trade) => sum + trade.net, 0);
+      const grossProfit = accepted.filter((trade) => trade.net > 0).reduce((sum, trade) => sum + trade.net, 0);
+      const grossLoss = Math.abs(accepted.filter((trade) => trade.net < 0).reduce((sum, trade) => sum + trade.net, 0));
+      const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : (grossProfit > 0 ? Infinity : 0);
+      const avgR = accepted.length ? accepted.reduce((sum, trade) => sum + trade.rMultiple, 0) / accepted.length : 0;
+      const expectancy = accepted.length ? totalNet / accepted.length : 0;
+      const winRate = accepted.length ? (wins / accepted.length) * 100 : 0;
+      const riskWarnings = accepted.filter((trade) => trade.riskWarning).length;
+
+      state.lastResults = {
+        settings,
+        rows,
+        accepted,
+        blocked,
+        invalid,
+        wins,
+        losses,
+        totalNet,
+        winRate,
+        maxDrawdown,
+        maxDrawdownPct,
+        profitFactor,
+        avgR,
+        expectancy,
+        riskWarnings,
+        equityPoints,
+        daily
+      };
+
+      render();
+      return state.lastResults;
+    }
+
+    function render() {
+      const results = state.lastResults || backtest();
+      renderMetrics(results);
+      renderTable(results);
+      renderChart(results);
+      renderDailyBars(results);
+      renderStrategyBadge(results.settings);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderMetrics(results) {
+      const total = results.accepted.length;
+      const netClass = results.totalNet > 0 ? "text-emerald-300" : results.totalNet < 0 ? "text-rose-300" : "text-white";
+      els.netPl.className = `mt-2 text-2xl font-semibold ${netClass}`;
+      els.netPl.textContent = currency.format(results.totalNet);
+      els.netPlSub.textContent = `${total} accepted · ${results.blocked} blocked · ${results.invalid} invalid`;
+
+      els.winRate.textContent = `${results.winRate.toFixed(1)}%`;
+      els.winRateSub.textContent = `${results.wins} wins / ${total} trades`;
+
+      els.maxDrawdown.textContent = currency.format(results.maxDrawdown);
+      els.maxDrawdownSub.textContent = `${results.maxDrawdownPct.toFixed(2)}% from peak`;
+
+      els.consistency.textContent = `${total} / ${state.trades.length}`;
+      els.consistencySub.textContent = results.settings.enforceDailyLimit ? "Accepted under daily cap" : "Daily cap disabled";
+
+      els.profitFactor.textContent = Number.isFinite(results.profitFactor) ? results.profitFactor.toFixed(2) : "∞";
+      els.avgR.textContent = `${results.avgR.toFixed(2)}R`;
+      els.expectancy.textContent = currency.format(results.expectancy);
+      els.dailyBlocks.textContent = String(results.blocked);
+      els.riskWarnings.textContent = String(results.riskWarnings);
+
+      document.querySelectorAll(".metric-card").forEach((card) => {
+        card.classList.remove("pulse-in");
+        void card.offsetWidth;
+        card.classList.add("pulse-in");
+      });
+    }
+
+    function renderStrategyBadge(settings) {
+      els.strategyBadge.textContent = `${settings.strategyName} · ${settings.timeframe} · ${settings.primarySession}`;
+    }
+
+    function renderTable(results) {
+      els.tradeCount.textContent = state.trades.length
+        ? `${results.accepted.length} accepted from ${state.trades.length} logged trades`
+        : "No trades added";
+
+      if (!results.rows.length) {
+        els.tradeTableBody.innerHTML = '<tr><td colspan="11" class="px-4 py-8 text-center text-muted">Add a trade or load the demo set to begin.</td></tr>';
+        return;
+      }
+
+      els.tradeTableBody.innerHTML = results.rows.map((trade) => {
+        const statusStyles = {
+          accepted: "border-emerald-400/25 bg-emerald-400/10 text-emerald-200",
+          blocked: "border-amber-400/25 bg-amber-400/10 text-amber-200",
+          invalid: "border-rose-400/25 bg-rose-400/10 text-rose-200"
+        };
+        const sideStyle = trade.side === "buy" ? "text-emerald-300" : "text-rose-300";
+        const netStyle = trade.net > 0 ? "text-emerald-300" : trade.net < 0 ? "text-rose-300" : "text-white";
+        return `
+          <tr class="hover:bg-white/[.035]">
+            <td class="px-4 py-3">
+              <span title="${escapeHtml(trade.reason)}" class="inline-flex min-w-24 justify-center rounded-full border px-2.5 py-1 text-xs font-semibold ${statusStyles[trade.status]}">
+                ${escapeHtml(trade.status)}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-white/85">${escapeHtml(trade.date)} ${escapeHtml(trade.time || "")}</td>
+            <td class="px-4 py-3 font-semibold uppercase ${sideStyle}">${escapeHtml(trade.side)}</td>
+            <td class="px-4 py-3 text-white/85">${trade.lot.toFixed(2)}</td>
+            <td class="px-4 py-3 text-white/85">${numberFmt.format(trade.entry)}</td>
+            <td class="px-4 py-3 text-white/85">${numberFmt.format(trade.stop)}</td>
+            <td class="px-4 py-3 text-white/85">${numberFmt.format(trade.exit)}</td>
+            <td class="px-4 py-3 ${trade.riskWarning ? "text-amber-200" : "text-white/85"}">${currency.format(trade.risk)}</td>
+            <td class="px-4 py-3 font-semibold ${netStyle}">${currency.format(trade.net)}</td>
+            <td class="px-4 py-3 text-white/85">${trade.rMultiple.toFixed(2)}R</td>
+            <td class="px-4 py-3 text-white/70">${escapeHtml(trade.setup || "-")}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderDailyBars(results) {
+      const entries = Array.from(results.daily.entries()).slice(-8);
+      if (!entries.length) {
+        els.dailyBars.innerHTML = '<div class="col-span-8 self-center text-center text-sm text-muted">Daily P/L bars appear after accepted trades.</div>';
+        return;
+      }
+
+      const maxAbs = Math.max(...entries.map(([, value]) => Math.abs(value)), 1);
+      els.dailyBars.innerHTML = entries.map(([date, value]) => {
+        const height = Math.max(8, Math.round((Math.abs(value) / maxAbs) * 74));
+        const color = value >= 0 ? "bg-emerald-300/80" : "bg-rose-300/80";
+        return `
+          <div class="flex h-24 flex-col items-center justify-end gap-2" title="${escapeHtml(date)} ${currency.format(value)}">
+            <div class="w-full rounded-t-sm ${color}" style="height:${height}px"></div>
+            <span class="w-full truncate text-center text-[10px] text-muted">${escapeHtml(date.slice(5))}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderChart(results) {
+      const canvas = els.equityCanvas;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(320, Math.floor(rect.width));
+      const height = Math.max(220, Math.floor(rect.height));
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      const points = results.equityPoints.length ? results.equityPoints : [{ label: "Start", equity: results.settings.startingBalance }];
+      const values = points.map((point) => point.equity);
+      const min = Math.min(...values, results.settings.startingBalance);
+      const max = Math.max(...values, results.settings.startingBalance);
+      const pad = Math.max((max - min) * 0.15, 25);
+      const yMin = min - pad;
+      const yMax = max + pad;
+      const plot = { x: 46, y: 24, w: width - 70, h: height - 58 };
+
+      const gridColor = "rgba(255,255,255,.075)";
+      const textColor = "rgba(238,241,247,.58)";
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1;
+      ctx.font = "12px Inter, system-ui, sans-serif";
+      ctx.fillStyle = textColor;
+
+      for (let i = 0; i <= 4; i += 1) {
+        const y = plot.y + (plot.h / 4) * i;
+        const value = yMax - ((yMax - yMin) / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(plot.x, y);
+        ctx.lineTo(plot.x + plot.w, y);
+        ctx.stroke();
+        ctx.fillText(currency.format(value).replace(".00", ""), 8, y + 4);
+      }
+
+      const xFor = (index) => plot.x + (points.length === 1 ? plot.w / 2 : (plot.w / (points.length - 1)) * index);
+      const yFor = (value) => plot.y + plot.h - ((value - yMin) / (yMax - yMin || 1)) * plot.h;
+
+      ctx.beginPath();
+      points.forEach((point, index) => {
+        const x = xFor(index);
+        const y = yFor(point.equity);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      const grad = ctx.createLinearGradient(plot.x, 0, plot.x + plot.w, 0);
+      grad.addColorStop(0, "#f6c961");
+      grad.addColorStop(1, "#74e4d2");
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      points.forEach((point, index) => {
+        const x = xFor(index);
+        const y = yFor(point.equity);
+        ctx.beginPath();
+        ctx.arc(x, y, index === points.length - 1 ? 4 : 3, 0, Math.PI * 2);
+        ctx.fillStyle = index === points.length - 1 ? "#74e4d2" : "#f6c961";
+        ctx.fill();
+      });
+
+      ctx.fillStyle = "rgba(238,241,247,.72)";
+      ctx.fillText("Start", plot.x, height - 16);
+      if (points.length > 1) {
+        const lastLabel = points[points.length - 1].label;
+        ctx.textAlign = "right";
+        ctx.fillText(lastLabel, plot.x + plot.w, height - 16);
+        ctx.textAlign = "left";
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function buildTradeFromForm() {
+      const settings = getSettings();
+      return {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        date: els.tradeDate.value,
+        time: els.tradeTime.value || "00:00",
+        side: normalizeSide(els.tradeSide.value),
+        lot: settings.fixedLot,
+        entry: toNumber(els.entryPrice.value, NaN),
+        stop: toNumber(els.stopPrice.value, NaN),
+        exit: toNumber(els.exitPrice.value, NaN),
+        commission: Math.max(0, toNumber(els.commission.value, 0)),
+        setup: els.setupTag.value.trim(),
+        notes: els.tradeNotes.value.trim()
+      };
+    }
+
+    function addTrade(trade, options = {}) {
+      const settings = getSettings();
+      const normalized = {
+        ...trade,
+        side: normalizeSide(trade.side),
+        lot: settings.fixedLot,
+        entry: toNumber(trade.entry, NaN),
+        stop: toNumber(trade.stop, NaN),
+        exit: toNumber(trade.exit, NaN),
+        commission: Math.max(0, toNumber(trade.commission, 0)),
+        setup: String(trade.setup || "").trim(),
+        notes: String(trade.notes || "").trim()
+      };
+      const errors = validateTrade(normalized, settings);
+      if (errors.length && !options.allowInvalid) {
+        setMessage(errors[0], "error");
+        return false;
+      }
+      state.trades.push(normalized);
+      backtest();
+      return true;
+    }
+
+    function setMessage(message, tone = "muted") {
+      const colors = {
+        muted: "text-muted",
+        success: "text-emerald-300",
+        error: "text-rose-300",
+        warning: "text-amber-200"
+      };
+      els.formMessage.className = `mt-3 min-h-5 text-sm ${colors[tone] || colors.muted}`;
+      els.formMessage.textContent = message;
+    }
+
+    function resetTradeForm() {
+      const fixedLot = getSettings().fixedLot;
+      els.tradeForm.reset();
+      els.tradeTime.value = "09:30";
+      els.tradeLot.value = fixedLot.toFixed(2);
+      setDefaultDate();
+    }
+
+    function setDefaultDate() {
+      if (!els.tradeDate.value) {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, "0");
+        const dd = String(today.getDate()).padStart(2, "0");
+        els.tradeDate.value = `${yyyy}-${mm}-${dd}`;
+      }
+    }
+
+    function loadSampleTrades() {
+      state.trades = [
+        { date: "2026-04-20", time: "09:35", side: "buy", entry: 2362.40, stop: 2358.40, exit: 2370.40, lot: 0.01, commission: 0.07, setup: "NY sweep + reclaim" },
+        { date: "2026-04-21", time: "10:10", side: "sell", entry: 2381.20, stop: 2385.20, exit: 2377.10, lot: 0.01, commission: 0.07, setup: "London high rejection" },
+        { date: "2026-04-21", time: "11:25", side: "buy", entry: 2378.40, stop: 2374.90, exit: 2376.00, lot: 0.01, commission: 0.07, setup: "Second signal same day" },
+        { date: "2026-04-22", time: "09:45", side: "buy", entry: 2392.10, stop: 2388.10, exit: 2389.20, lot: 0.01, commission: 0.07, setup: "Failed continuation" },
+        { date: "2026-04-23", time: "10:05", side: "sell", entry: 2410.50, stop: 2415.00, exit: 2401.50, lot: 0.01, commission: 0.07, setup: "NY reversal" },
+        { date: "2026-04-24", time: "09:55", side: "buy", entry: 2388.00, stop: 2384.50, exit: 2394.80, lot: 0.01, commission: 0.07, setup: "Opening drive" }
+      ];
+      setMessage("Demo trade set loaded. Notice the second 2026-04-21 trade is blocked by the daily limit.", "success");
+      backtest();
+    }
+
+    function parseCsvLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i += 1) {
+        const char = line[i];
+        if (char === '"' && line[i + 1] === '"') {
+          current += '"';
+          i += 1;
+        } else if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === "," && !inQuotes) {
+          result.push(current.trim());
+          current = "";
+        } else {
+          current += char;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function importCsv() {
+      const raw = els.csvInput.value.trim();
+      if (!raw) {
+        setMessage("Paste CSV rows before importing.", "warning");
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/).filter(Boolean);
+      const first = parseCsvLine(lines[0]).map((item) => item.toLowerCase());
+      const hasHeader = first.includes("date") && first.includes("side");
+      const header = hasHeader ? first : ["date", "time", "side", "entry", "stop", "exit", "lot", "commission", "setup"];
+      const dataLines = hasHeader ? lines.slice(1) : lines;
+      let imported = 0;
+      let failed = 0;
+
+      dataLines.forEach((line) => {
+        const cells = parseCsvLine(line);
+        const row = Object.fromEntries(header.map((key, index) => [key, cells[index] ?? ""]));
+        const trade = {
+          date: row.date,
+          time: row.time || "00:00",
+          side: row.side,
+          entry: row.entry,
+          stop: row.stop,
+          exit: row.exit,
+          lot: row.lot,
+          commission: row.commission,
+          setup: row.setup || row.tag || ""
+        };
+        if (addTrade(trade, { allowInvalid: false })) imported += 1;
+        else failed += 1;
+      });
+
+      backtest();
+      setMessage(`${imported} CSV trade${imported === 1 ? "" : "s"} imported${failed ? `, ${failed} skipped` : ""}.`, imported ? "success" : "error");
+    }
+
+    function bindEvents() {
+      els.tradeForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const trade = buildTradeFromForm();
+        if (addTrade(trade)) {
+          setMessage("Trade added and backtest refreshed.", "success");
+          resetTradeForm();
+        }
+      });
+
+      els.loadSampleBtn.addEventListener("click", loadSampleTrades);
+      els.runBacktestBtn.addEventListener("click", () => {
+        backtest();
+        setMessage("Backtest recalculated with current settings.", "success");
+      });
+      els.clearBtn.addEventListener("click", () => {
+        state.trades = [];
+        els.csvInput.value = "";
+        setMessage("Trade log cleared.", "muted");
+        backtest();
+      });
+      els.importCsvBtn.addEventListener("click", importCsv);
+
+      [
+        els.strategyName, els.timeframe, els.primarySession, els.startingBalance, els.fixedLot,
+        els.contractSize, els.maxRiskPct, els.dailyLimitToggle
+      ].forEach((field) => {
+        field.addEventListener("input", () => {
+          els.tradeLot.value = getSettings().fixedLot.toFixed(2);
+          backtest();
+        });
+        field.addEventListener("change", () => {
+          els.tradeLot.value = getSettings().fixedLot.toFixed(2);
+          backtest();
+        });
+      });
+
+      window.addEventListener("resize", () => {
+        if (state.lastResults) renderChart(state.lastResults);
+      });
+    }
+
+    function init() {
+      cacheElements();
+      bindEvents();
+      setDefaultDate();
+      els.tradeLot.value = getSettings().fixedLot.toFixed(2);
+      backtest();
+      if (window.lucide) lucide.createIcons();
+      document.body.dataset.appReady = "true";
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
